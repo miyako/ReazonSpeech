@@ -78,7 +78,13 @@ WINDOWS_SYSTEM_DLLS = {
     "winmm.dll",
     "winspool.drv",
     "ws2_32.dll",
+    # DXGI: pulled in by the Windows graphics stack the loader resolves.
+    "dxgi.dll",
 }
+
+# API sets are OS-provided contracts resolved by the loader, not files to ship.
+# No redistributable name (msvcp/vcruntime/ucrtbase) matches this prefix.
+WINDOWS_API_SET_PREFIX = "api-ms-win-"
 
 # Even a "system-looking" name must not smuggle a redistributable dependency.
 FORBIDDEN_FRAGMENTS = (
@@ -203,7 +209,7 @@ def verify(binary, target=None):
             lowered = dependency.lower()
             if any(fragment in lowered for fragment in FORBIDDEN_FRAGMENTS):
                 offenders.append(dependency)
-            elif lowered not in WINDOWS_SYSTEM_DLLS:
+            elif lowered not in WINDOWS_SYSTEM_DLLS and not lowered.startswith(WINDOWS_API_SET_PREFIX):
                 offenders.append(dependency)
         report["dependencies"] = dependencies
         report["unexpected"] = offenders

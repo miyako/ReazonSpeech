@@ -75,6 +75,16 @@ class WindowsImportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "non-system Windows dependencies"):
                 verify_linkage.verify(path, "windows-x64")
 
+    def test_os_api_sets_and_dxgi_are_not_redistributables(self):
+        directory = tempfile.TemporaryDirectory(prefix=".cli-assets-test-")
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "reazonspeech-cli.exe"
+        path.write_bytes(synthetic_pe(("KERNEL32.dll", "DXGI.dll",
+                                       "api-ms-win-core-path-l1-1-0.dll")))
+        self.assertTrue(verify_linkage.verify(path, "windows-x64")["ok"])
+        path.write_bytes(synthetic_pe(("KERNEL32.dll", "api-ms-win-crt-runtime-l1-1-0.dll")))
+        self.assertTrue(verify_linkage.verify(path, "windows-x64")["ok"])
+
     def test_architecture_must_match_the_requested_target(self):
         directory = tempfile.TemporaryDirectory(prefix=".cli-assets-test-")
         self.addCleanup(directory.cleanup)
