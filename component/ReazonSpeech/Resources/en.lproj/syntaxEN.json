@@ -1,0 +1,457 @@
+{
+	"_method_": {},
+	"cs.ReazonSpeech": {
+		"Transcriber": {
+			"new()": {
+				"Syntax": "**.new**( *target* : Text; *model* : Text )",
+				"Params": [
+					[
+						"target",
+						"Text",
+						"->"
+					],
+					[
+						"model",
+						"Text",
+						"->"
+					]
+				],
+				"Summary": ""
+			}
+		},
+		"_CLI": {
+			"new()": {
+				"Syntax": "**.new**( *executableName* : Text; *target* : Text )",
+				"Params": [
+					[
+						"executableName",
+						"Text",
+						"->"
+					],
+					[
+						"target",
+						"Text",
+						"->"
+					]
+				],
+				"Summary": ""
+			}
+		},
+		"_Stream": {
+			"new()": {
+				"Syntax": "**.new**( *sessionId* : Text; *command* : Text )",
+				"Params": [
+					[
+						"sessionId",
+						"Text",
+						"->"
+					],
+					[
+						"command",
+						"Text",
+						"->"
+					]
+				],
+				"Summary": ""
+			}
+		}
+	},
+	"Transcriber": {
+		"terminate()": {
+			"Syntax": "**.terminate**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"status()": {
+			"Syntax": "**.status**()->status : Object",
+			"Params": [
+				[
+					"status",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"stop()": {
+			"Syntax": "**.stop**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"cancel()": {
+			"Syntax": "**.cancel**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"install()": {
+			"Syntax": "**.install**( *id* : Text; *options* : Object )->result : Object",
+			"Params": [
+				[
+					"id",
+					"Text",
+					"->"
+				],
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"doctor()": {
+			"Syntax": "**.doctor**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"models()": {
+			"Syntax": "**.models**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"start()": {
+			"Syntax": "**.start**( *options* : Object )->result : Object",
+			"Params": [
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"transcribe()": {
+			"Syntax": "**.transcribe**( *audio* : 4D.File; *options* : Object )->result : Object",
+			"Params": [
+				[
+					"audio",
+					"4D.File",
+					"->"
+				],
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"model": {
+			"Syntax": "model : Text"
+		}
+	},
+	"_CLI": {
+		"resolve()": {
+			"Syntax": "**.resolve**()->resolved : Object",
+			"Params": [
+				[
+					"resolved",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"execute()": {
+			"Syntax": "**.execute**( *arguments* : Collection; *options* : Object )->result : Object",
+			"Params": [
+				[
+					"arguments",
+					"Collection",
+					"->"
+				],
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"get compiled()": {
+			"Syntax": "**.get compiled**()->compiled : Boolean",
+			"Params": [
+				[
+					"compiled",
+					"Boolean",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"target": {
+			"Syntax": "target : Text"
+		},
+		"executableName": {
+			"Syntax": "executableName : Text"
+		}
+	},
+	"_Process": {
+		"execute()": {
+			"Syntax": "**.execute**( *file* : 4D.File; *arguments* : Collection; *settings* : Object )->result : Object",
+			"Params": [
+				[
+					"file",
+					"4D.File",
+					"->"
+				],
+				[
+					"arguments",
+					"Collection",
+					"->"
+				],
+				[
+					"settings",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"quote()": {
+			"Syntax": "**.quote**( *argument* : Text )->quoted : Text",
+			"Params": [
+				[
+					"argument",
+					"Text",
+					"->"
+				],
+				[
+					"quoted",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"text()": {
+			"Syntax": "**.text**( *value* : Variant )->argument : Text",
+			"Params": [
+				[
+					"value",
+					"Variant",
+					"->"
+				],
+				[
+					"argument",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		}
+	},
+	"_Stream": {
+		"diagnostic()": {
+			"Syntax": "**.diagnostic**( *session* : Object )->message : Text",
+			"Params": [
+				[
+					"session",
+					"Object",
+					"->"
+				],
+				[
+					"message",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"finish()": {
+			"Syntax": "**.finish**( *state* : Text; *error* : Object )->result : Object",
+			"Params": [
+				[
+					"state",
+					"Text",
+					"->"
+				],
+				[
+					"error",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"save()": {
+			"Syntax": "**.save**( *session* : Object )",
+			"Params": [
+				[
+					"session",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"collect()": {
+			"Syntax": "**.collect**( *worker* : 4D.SystemWorker; *session* : Object; *callback* : Text )->result : Object",
+			"Params": [
+				[
+					"worker",
+					"4D.SystemWorker",
+					"->"
+				],
+				[
+					"session",
+					"Object",
+					"->"
+				],
+				[
+					"callback",
+					"Text",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"session()": {
+			"Syntax": "**.session**()->session : Object",
+			"Params": [
+				[
+					"session",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"post()": {
+			"Syntax": "**.post**( *worker* : 4D.SystemWorker; *command* : Text )",
+			"Params": [
+				[
+					"worker",
+					"4D.SystemWorker",
+					"->"
+				],
+				[
+					"command",
+					"Text",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"apply()": {
+			"Syntax": "**.apply**( *event* : Object; *session* : Object )",
+			"Params": [
+				[
+					"event",
+					"Object",
+					"->"
+				],
+				[
+					"session",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"control()": {
+			"Syntax": "**.control**()->control : Text",
+			"Params": [
+				[
+					"control",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"setControl()": {
+			"Syntax": "**.setControl**( *action* : Text )",
+			"Params": [
+				[
+					"action",
+					"Text",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"run()": {
+			"Syntax": "**.run**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"command": {
+			"Syntax": "command : Text"
+		},
+		"sessionId": {
+			"Syntax": "sessionId : Text"
+		}
+	}
+}

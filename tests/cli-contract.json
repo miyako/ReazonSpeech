@@ -1,10 +1,152 @@
 {
   "schema": 1,
   "cases": [
-    {"args": ["--version"], "exitCode": 0, "stdout": {"protocol": 1, "version": "$VERSION"}, "stderr": ""},
-    {"args": ["greet", "--name", "世界 café"], "exitCode": 0, "stdout": {"protocol": 1, "message": "Hello, 世界 café!"}, "stderr": ""},
-    {"args": ["greet", "--name", "quote\" slash\\\n"], "exitCode": 0, "stdout": {"protocol": 1, "message": "Hello, quote\" slash\\\n!"}, "stderr": ""},
-    {"args": ["greet", "--name", ""], "exitCode": 2, "stdout": "", "stderr": {"protocol": 1, "error": {"code": "invalid_arguments", "message": "expected greet --name <non-empty UTF-8 name> or --version"}}},
-    {"args": ["unknown"], "exitCode": 2, "stdout": "", "stderr": {"protocol": 1, "error": {"code": "invalid_arguments", "message": "expected greet --name <non-empty UTF-8 name> or --version"}}}
+    {
+      "args": [
+        "--version"
+      ],
+      "exitCode": 0,
+      "stdout": {
+        "protocol": 1,
+        "version": "$VERSION"
+      },
+      "stderr": ""
+    },
+    {
+      "args": [
+        "backends"
+      ],
+      "exitCode": 0,
+      "stdoutPattern": "\\{\\\n\\ \\ \"architecture\":\\ \"(?:arm64|x64)\",\\\n\\ \\ \"backends\":\\ \\[\\\n\\ \\ \\ \\ \\{\\\n\\ \\ \\ \\ \\ \\ \"available\":\\ true,\\\n\\ \\ \\ \\ \\ \\ \"isDefault\":\\ true,\\\n\\ \\ \\ \\ \\ \\ \"name\":\\ \"cpu\"\\\n\\ \\ \\ \\ \\}\\\n\\ \\ \\],\\\n\\ \\ \"engine\":\\ \\{\\\n\\ \\ \\ \\ \"name\":\\ \"sherpa\\-onnx\",\\\n\\ \\ \\ \\ \"version\":\\ \"[0-9]+\\.[0-9]+\\.[0-9]+\"\\\n\\ \\ \\},\\\n\\ \\ \"ok\":\\ true,\\\n\\ \\ \"platform\":\\ \"(?:macos|windows|linux)\",\\\n\\ \\ \"protocol\":\\ 1,\\\n\\ \\ \"runtime\":\\ \\{\\\n\\ \\ \\ \\ \"name\":\\ \"onnxruntime\",\\\n\\ \\ \\ \\ \"version\":\\ \"[0-9]+\\.[0-9]+\\.[0-9]+\"\\\n\\ \\ \\}\\\n\\}\\\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "transcribe"
+      ],
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": {
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "details": {},
+          "message": "transcribe requires --input FILE.wav"
+        },
+        "ok": false,
+        "protocol": 1
+      }
+    },
+    {
+      "args": [
+        "frobnicate"
+      ],
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": {
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "details": {
+            "command": "frobnicate",
+            "hint": "run reazonspeech-cli --help"
+          },
+          "message": "unknown command: frobnicate"
+        },
+        "ok": false,
+        "protocol": 1
+      }
+    },
+    {
+      "args": [
+        "transcribe",
+        "--input",
+        "tests/fixtures/missing.wav"
+      ],
+      "exitCode": 4,
+      "stdout": "",
+      "stderr": {
+        "error": {
+          "code": "AUDIO_READ_FAILED",
+          "details": {
+            "path": "tests/fixtures/missing.wav"
+          },
+          "message": "input file not found: tests/fixtures/missing.wav"
+        },
+        "ok": false,
+        "protocol": 1
+      }
+    },
+    {
+      "args": [
+        "transcribe",
+        "--input",
+        "tests/fixtures/missing.wav",
+        "--threads",
+        "999"
+      ],
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": {
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "details": {
+            "option": "threads",
+            "value": "999"
+          },
+          "message": "option --threads must be between 0 and 256, got 999"
+        },
+        "ok": false,
+        "protocol": 1
+      }
+    },
+    {
+      "args": [
+        "serve",
+        "--source",
+        "bogus"
+      ],
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": {
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "details": {
+            "allowed": [
+              "mic",
+              "file"
+            ],
+            "source": "bogus"
+          },
+          "message": "unsupported --source value: bogus"
+        },
+        "ok": false,
+        "protocol": 1
+      }
+    },
+    {
+      "args": [
+        "transcribe",
+        "--input",
+        "tests/fixtures/missing.wav",
+        "--timestamps",
+        "words"
+      ],
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": {
+        "error": {
+          "code": "INVALID_CONFIGURATION",
+          "details": {
+            "allowed": [
+              "none",
+              "segments"
+            ],
+            "timestamps": "words"
+          },
+          "message": "--timestamps words is not supported in protocol version 1"
+        },
+        "ok": false,
+        "protocol": 1
+      }
+    }
   ]
 }

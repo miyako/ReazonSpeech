@@ -386,7 +386,10 @@ class ReleaseAssetsTests(unittest.TestCase):
         signed = workflow.split("name: Sign, notarize, staple")[1].split(
             "uses: actions/upload-artifact")[0]
         self.assertIn("apple_signing == 'true'", signed)
-        self.assertEqual(signed.count("secrets."), 7)
+        # Two gated stages reference the same six Apple secrets plus the optional
+        # pin: the signed component acceptance and the signed macOS CLI asset.
+        self.assertEqual(signed.count("secrets."), 14)
+        self.assertEqual(signed.count("python scripts/cli_assets.py package-macos"), 1)
         self.assertIn("--require-apple-signing", signed)
         self.assertNotIn("require_apple_signing", workflow)
         self.assertIn("scripts/release_assets.py", workflow)

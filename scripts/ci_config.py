@@ -20,7 +20,21 @@ from initialize import validate as validate_initialization
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# The component bundles a macOS universal executable and a Windows x64 one.
 TARGETS = ("macos-x64", "macos-arm64", "windows-x64")
+# The CLI is additionally released for Windows on ARM.
+CLI_TARGETS = (*TARGETS, "windows-arm64")
+TARGET_RUNNERS = {
+    "macos-x64": "macos-15-intel",
+    "macos-arm64": "macos-26",
+    "windows-x64": "windows-2022",
+    "windows-arm64": "windows-11-arm",
+}
+CLI_ASSET_NAMES = {
+    "macos-universal": "reazon-cli-macos-universal.zip",
+    "windows-x64": "reazon-cli-windows-x64.zip",
+    "windows-arm64": "reazon-cli-windows-arm64.zip",
+}
 TOOL4D_DOWNLOAD_HOSTS = {"resources-download.4d.com", "builds2.4d.com"}
 SEMVER = r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
 
@@ -83,10 +97,9 @@ def load_config(root=ROOT, *, initialized=False, repository=None, tag=None):
 def matrix(config):
     if not config["initialized"]:
         return {"include": []}
-    runners = ("macos-15-intel", "macos-26", "windows-2022")
     return {"include": [
-        {"target": target, "runner": runner, "language": config["language"]}
-        for target, runner in zip(TARGETS, runners)
+        {"target": target, "runner": TARGET_RUNNERS[target], "language": config["language"]}
+        for target in CLI_TARGETS
     ]}
 
 

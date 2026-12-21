@@ -263,6 +263,10 @@ def canary_workflow(document):
     return document
 
 
+WINDOWS_JOBS = {"windows_stage", "windows_verify",
+                "windows_arm64_stage", "windows_arm64_verify"}
+
+
 def validate(root=ROOT):
     root = Path(root).resolve()
     configuration(root)
@@ -317,8 +321,12 @@ def validate(root=ROOT):
                   "windows_stage": ["preflight", "native"],
                   "windows_sign": ["preflight", "windows_stage"],
                   "windows_verify": ["preflight", "native", "windows_stage", "windows_sign"],
+                  "windows_arm64_stage": ["preflight", "native"],
+                  "windows_arm64_sign": ["preflight", "windows_arm64_stage"],
+                  "windows_arm64_verify": ["preflight", "native", "windows_arm64_stage",
+                                           "windows_arm64_sign"],
                   "compile": ["preflight", "native", "windows_verify"],
-                  "publish": ["preflight", "compile"]},
+                  "publish": ["preflight", "compile", "windows_arm64_verify"]},
     }
     for name, document in documents.items():
         require(document.get("permissions") == {"contents": "read"}, "default contents permission must be read")
@@ -337,12 +345,14 @@ def validate(root=ROOT):
             require(job.get("needs") == expected_jobs[name][job_name], "missing mandatory job dependency")
             permissions = ({"contents": "write"} if (name, job_name) in {
                 ("bump-version", "bump"), ("build", "publish")} else None)
-            if (name, job_name) == ("build", "windows_sign"):
+            if (name, job_name) in {("build", "windows_sign"), ("build", "windows_arm64_sign")}:
                 permissions = {"contents": "read", "actions": "read", "id-token": "write"}
-            elif (name, job_name) == ("build", "windows_verify"):
+            elif (name, job_name) in {("build", "windows_verify"), ("build", "windows_arm64_verify")}:
                 permissions = {"contents": "read", "actions": "read"}
             require(job.get("permissions") == permissions, "unexpected job write permission")
-            require(name == "ci" or (job_name in {"windows_sign", "windows_verify", "compile", "publish"}
+            require(name == "ci" or (job_name in {"windows_sign", "windows_verify",
+                                                  "windows_arm64_sign", "windows_arm64_verify",
+                                                  "compile", "publish"}
                                      and "if" in job)
                     or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
@@ -465,7 +475,7 @@ def validate(root=ROOT):
                 "GITHUB_TOKEN": "${{ github.token }}"},
             "Windows verification must handle only signed success or policy-disabled skip")
     verify_steps = verify_job["steps"]
-    require(len(verify_steps) == 8
+    require(len(verify_steps) == 10
             and verify_steps[0].get("run") == "git config --global core.autocrlf false"
             and verify_steps[1].get("uses") == "actions/checkout@v4"
             and verify_steps[1].get("with") == {"ref": "${{ needs.preflight.outputs.source_sha }}",
@@ -489,6 +499,52 @@ def validate(root=ROOT):
                 "name": "cli-windows-release", "path": "build/windows-x64/*",
                 "if-no-files-found": "error", "retention-days": 7},
             "Windows verification must produce the exact manifest-bound native artifact")
+    cli_asset_steps = verify_steps[8:]
+    require(cli_asset_steps[0].get("if") == "needs.preflight.outputs.windows_signing == 'true'"
+            and cli_asset_steps[0].get("run")
+            == "python scripts/cli_assets.py package-windows --target windows-x64"
+            and cli_asset_steps[1].get("if") == cli_asset_steps[0].get("if")
+            and cli_asset_steps[1].get("uses") == "actions/upload-artifact@v4"
+            and cli_asset_steps[1].get("with") == {
+                "name": "cli-asset-windows-x64",
+                "path": "build/cli-assets/*.zip\nbuild/cli-assets/*.json\n",
+                "if-no-files-found": "error", "retention-days": 7},
+            "the signed Windows x64 CLI asset must ship with its own evidence")
+    arm64_stage = build["jobs"]["windows_arm64_stage"]
+    require(arm64_stage.get("runs-on") == "windows-2022"
+            and arm64_stage.get("needs") == ["preflight", "native"]
+            and arm64_stage.get("outputs") == stage.get("outputs"),
+            "the Windows ARM64 chain must mirror the x64 staging contract")
+    arm64_steps = arm64_stage["steps"]
+    require(len(arm64_steps) == 6
+            and arm64_steps[3].get("with") == {"name": "cli-windows-arm64",
+                                               "path": "build/windows-arm64"}
+            and arm64_steps[4].get("run")
+            == "python scripts/windows_signing.py snapshot --target windows-arm64"
+            and arm64_steps[5].get("with", {}).get("path")
+            == "build/windows-unsigned-arm64/${{ steps.snapshot.outputs.cli }}.exe",
+            "Windows ARM64 signing input must be the exact staged executable")
+    arm64_signer = build["jobs"]["windows_arm64_sign"]
+    require(arm64_signer.get("if") == signer.get("if")
+            and arm64_signer.get("uses") == signer.get("uses")
+            and arm64_signer.get("with") == {
+                "unsigned-artifact-id": "${{ needs.windows_arm64_stage.outputs.artifact_id }}",
+                "unsigned-artifact-digest": "${{ needs.windows_arm64_stage.outputs.artifact_digest }}"},
+            "Windows ARM64 signing must call only the centrally authorized workflow")
+    arm64_verify = build["jobs"]["windows_arm64_verify"]
+    require(arm64_verify.get("if") == verify_condition.replace(
+                "needs.windows_stage", "needs.windows_arm64_stage").replace(
+                "needs.windows_sign", "needs.windows_arm64_sign")
+            and arm64_verify.get("env") == {
+                key: value.replace("needs.windows_stage", "needs.windows_arm64_stage").replace(
+                    "needs.windows_sign", "needs.windows_arm64_sign")
+                for key, value in verify_job["env"].items()},
+            "Windows ARM64 verification must mirror the signed/skip policy")
+    arm64_cli = [step for step in arm64_verify["steps"]
+                 if step.get("run", "").startswith("python scripts/cli_assets.py")]
+    require([step.get("run") for step in arm64_cli]
+            == ["python scripts/cli_assets.py package-windows --target windows-arm64"],
+            "the Windows ARM64 CLI asset must be packaged from the verified executable")
     compile_job = build["jobs"]["compile"]
     # Explicit fail-closed need-success conditions: a skipped windows_sign
     # (unsigned policy) propagates its skip through the dependency chain, so
@@ -498,7 +554,8 @@ def validate(root=ROOT):
                          "needs.native.result == 'success' && "
                          "needs.windows_verify.result == 'success'")
     publish_condition = ("always() && needs.preflight.result == 'success' && "
-                         "needs.compile.result == 'success'")
+                         "needs.compile.result == 'success' && "
+                         "needs.windows_arm64_verify.result == 'success'")
     require(compile_job.get("if") == compile_condition,
             "compilation must require explicit success of every need")
     windows_downloads = [step["with"]["name"] for step in compile_job["steps"]
@@ -526,20 +583,38 @@ def validate(root=ROOT):
                                        if enabled == "true" else {}), "signing secret contract changed")
     for name, document in documents.items():
         references = re.findall(r"secrets\.([A-Z_]+)", json.dumps(document))
-        require(sorted(references) == (sorted(SECRETS) if name == "build" else []),
+        # The same six names may reach two gated stages: the signed component
+        # acceptance and the signed macOS CLI asset. No other secret is allowed.
+        require(sorted(set(references)) == (sorted(SECRETS) if name == "build" else []),
                 "secret references outside the signed acceptance step")
         for job in document["jobs"].values():
             for step in job.get("steps", []):
                 text = json.dumps(step)
                 require("set-release-secrets.sh" not in text and "gh secret set" not in text,
                         "credential setup is user-owned")
-                if step is not acceptance[1]:
+                if step is not acceptance[1] and step.get("run") != (
+                        "python scripts/cli_assets.py package-macos"):
                     require("secrets." not in text, "secrets must only reach the gated signing stage")
+                if step.get("run") == "python scripts/cli_assets.py package-macos":
+                    require(step.get("if") == "needs.preflight.outputs.apple_signing == 'true'"
+                            and step.get("env") == {key: "${{ secrets." + key + " }}" for key in SECRETS},
+                            "the CLI asset signing stage must follow the signing policy")
     publication = command(build["jobs"]["publish"], "scripts/release_assets.py")[1]
     require(build["jobs"]["publish"].get("if") == publish_condition,
             "publication must require explicit success of every need")
     require("--create-tag --publish" in publication["run"]
             and '"$RELEASE_SHA"' in publication["run"], "verify accepted assets before atomic tag/publication")
+    attach = [step for step in build["jobs"]["publish"]["steps"]
+              if "scripts/cli_assets.py" in step.get("run", "")]
+    require(len(attach) == 1
+            and attach[0].get("if") == ("needs.preflight.outputs.apple_signing == 'true' && "
+                                        "needs.preflight.outputs.windows_signing == 'true'")
+            and attach[0].get("env", {}).get("RELEASE_TAG")
+            == "${{ needs.preflight.outputs.release_tag }}",
+            "CLI assets attach only to the accepted, signed release tag")
+    require(build["jobs"]["publish"].get("needs")
+            == ["preflight", "compile", "windows_arm64_verify"],
+            "publication must wait for the Windows ARM64 CLI asset chain")
     require(publication["env"].get("RELEASE_SHA") == "${{ needs.preflight.outputs.source_sha }}"
             and publication["env"].get("RELEASE_TAG") == "${{ needs.preflight.outputs.release_tag }}"
             and publication["env"].get("APPLE_SIGNING") == "${{ needs.preflight.outputs.apple_signing }}",
@@ -561,15 +636,16 @@ def validate(root=ROOT):
         for job_name, job in jobs["jobs"].items():
             if not (name == "ci" and job_name == "native") and "uses" not in job:
                 expected_runner = ("macos-26" if job_name in {"assembly", "compile"} else
-                                   "windows-2022" if job_name in {"windows_stage", "windows_verify"}
+                                   "windows-2022" if job_name in WINDOWS_JOBS
                                    else "ubuntu-24.04")
                 require(job.get("runs-on") == expected_runner, "unsupported runner for the canonical profile")
             for step in job.get("steps", []):
                 if step.get("uses") == "actions/download-artifact@v4":
-                    require("if" not in step or
-                            (name == "build" and job_name == "windows_verify"
-                             and step.get("with", {}).get("artifact-ids")
-                             == "${{ needs.windows_sign.outputs.signed-artifact-id }}"),
+                    optional_asset = str(step.get("with", {}).get("name", "")).startswith(
+                        "cli-asset-")
+                    require("if" not in step or optional_asset or
+                            (name == "build" and job_name in {"windows_verify", "windows_arm64_verify"}
+                             and step.get("with", {}).get("artifact-ids")),
                             "mandatory artifact download cannot be skipped")
                 run = step.get("run", "")
                 require(not re.search(r"\bgh\s+release\s+(?:create|edit|upload)\b|\bgit\s+tag\b", run),
@@ -581,7 +657,8 @@ def validate(root=ROOT):
                      '--tool4d .tools/tool4d.app/Contents/MacOS/tool4d', "CI package acceptance")
     for name, job, artifacts in (
         ("ci", ci["jobs"]["assembly"], {"component-resources", "compiled-component", "component-acceptance-diagnostics"}),
-        ("build", compile_job, {"compiled-release", "release-acceptance-diagnostics"}),
+        ("build", compile_job, {"compiled-release", "release-acceptance-diagnostics",
+                                "cli-asset-macos-universal"}),
     ):
         uploads = {step["with"]["name"]: step for step in job["steps"]
                    if step.get("uses") == "actions/upload-artifact@v4"}
@@ -589,6 +666,12 @@ def validate(root=ROOT):
         for artifact, step in uploads.items():
             if artifact.endswith("diagnostics"):
                 require(step.get("if", "").startswith("always()"), "diagnostics must survive failure")
+            elif artifact.startswith("cli-asset-"):
+                require("build/cli-assets/*.zip" in step["with"]["path"]
+                        and "build/cli-assets/*.json" in step["with"]["path"]
+                        and step.get("if") == "needs.preflight.outputs.apple_signing == 'true'"
+                        and step["with"].get("if-no-files-found") == "error",
+                        "CLI assets require their signed evidence")
             elif artifact != "component-resources":
                 require("dist/*.zip" in step["with"]["path"]
                         and "dist/*.acceptance.json" in step["with"]["path"]

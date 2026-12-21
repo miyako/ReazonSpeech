@@ -8,8 +8,9 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 
-from ci_config import ROOT, TARGETS, load_config
+from ci_config import CLI_TARGETS, ROOT, TARGETS, load_config
 from build_provenance import record, source_digest
 
 
@@ -28,6 +29,10 @@ def native_target():
         if os.environ.get("PROCESSOR_ARCHITEW6432", "").lower() in ("arm64", "aarch64"):
             raise ValueError("Windows ARM emulation is not a native x64 build host")
         return "windows-x64"
+    if system == "Windows" and architecture == "arm64":
+        if os.environ.get("PROCESSOR_ARCHITEW6432", "").lower() in ("amd64", "x86"):
+            raise ValueError("Windows x64 emulation is not a native ARM64 build host")
+        return "windows-arm64"
     raise ValueError(f"unsupported native host: {system}/{machine}")
 
 
@@ -87,7 +92,7 @@ def build(root, target, language=None, cross=False):
     root = Path(root).resolve()
     config = load_config(root, initialized=True, repository=os.environ.get("GITHUB_REPOSITORY"))
     native = native_target()
-    if target not in TARGETS or (native != target and not cross):
+    if target not in CLI_TARGETS or (native != target and not cross):
         raise ValueError("requested target does not match the native host architecture")
     selected = config["language"]
     if cross and (selected != "go" or not native.startswith("macos-")):
@@ -101,7 +106,7 @@ def build(root, target, language=None, cross=False):
     if any(path.is_symlink() for path in [output, *output.parents]):
         raise ValueError("CLI build output must not traverse symlinks")
     output.mkdir(parents=True, exist_ok=True)
-    executable = output / (config["cli"] + (".exe" if target == "windows-x64" else ""))
+    executable = output / (config["cli"] + (".exe" if target.startswith("windows-") else ""))
     executable.unlink(missing_ok=True)
     env = os.environ.copy()
     original_digest = source_digest(root)
@@ -112,8 +117,8 @@ def build(root, target, language=None, cross=False):
         require_toolchain("go")
         toolchain = subprocess.run(["go", "version"], check=True, capture_output=True, text=True).stdout.strip()
         env.update(CGO_ENABLED="0", GOTOOLCHAIN="local",
-                   GOOS="windows" if target == "windows-x64" else "darwin",
-                   GOARCH="arm64" if target == "macos-arm64" else "amd64")
+                   GOOS="windows" if target.startswith("windows-") else "darwin",
+                   GOARCH=("arm64" if target.endswith("-arm64") else "amd64"))
         commands = [["go", "build", "-trimpath", "-o", str(executable), "."]]
     elif selected == "rust":
         require_toolchain("rust")
@@ -122,17 +127,24 @@ def build(root, target, language=None, cross=False):
         env["CARGO_TARGET_DIR"] = str(output / "cargo")
         commands = [["cargo", "build", "--release", "--locked"]]
     else:
-        architecture_options = (
-            ["-A", "x64"] if target == "windows-x64" else
-            ["-DCMAKE_OSX_ARCHITECTURES=" + ("arm64" if target == "macos-arm64" else "x86_64")])
+        if target.startswith("windows-"):
+            architecture_options = ["-A", target.split("-")[1]]
+        else:
+            architecture_options = ["-DCMAKE_OSX_ARCHITECTURES="
+                                    + ("arm64" if target == "macos-arm64" else "x86_64")]
         commands = [
             ["cmake", "-S", str(source), "-B", str(output / "cmake"),
              "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_CXX_STANDARD=17", "-DCMAKE_CXX_EXTENSIONS=OFF",
-             *architecture_options],
+             *architecture_options,
+            *(["-DREAZONSPEECH_SHERPA_ONNX_DIR="
+               + os.environ["REAZONSPEECH_SHERPA_ONNX_DIR"]]
+              if os.environ.get("REAZONSPEECH_SHERPA_ONNX_DIR") else [])],
             ["cmake", "--build", str(output / "cmake"), "--config", "Release"],
         ]
     for command in commands:
-        subprocess.run(command, cwd=source, env=env, check=True, timeout=600)
+        # A cold sherpa-onnx + ONNX Runtime static build takes minutes even on a
+        # hosted runner; the budget must cover it rather than fail mid-compile.
+        subprocess.run(command, cwd=source, env=env, check=True, timeout=5400)
     if target == native:
         if selected == "go":
             # The race detector requires cgo; the static build env above
@@ -150,12 +162,20 @@ def build(root, target, language=None, cross=False):
     if selected == "rust":
         shutil.copyfile(output / "cargo" / "release" / executable.name, executable)
     elif selected == "cpp":
-        candidates = [output / "cmake" / executable.name, output / "cmake" / "Release" / executable.name]
+        candidates = [output / "cmake" / executable.name,
+                      output / "cmake" / "Release" / executable.name,
+                      output / "cmake" / "bin" / executable.name,
+                      output / "cmake" / "bin" / "Release" / executable.name]
         built = next((path for path in candidates if path.is_file()), None)
         if built is None:
             raise ValueError("CMake did not produce the configured executable")
         shutil.copyfile(built, executable)
     executable.chmod(0o755)
+    if selected == "cpp":
+        # Release executables must stay self-contained: only the OS may be needed.
+        subprocess.run([sys.executable, str(root / "scripts" / "verify_linkage.py"),
+                        "--target", target, "--binary", str(executable)],
+                       check=True, capture_output=True, text=True, timeout=300)
     if source_digest(root) != original_digest:
         raise ValueError("CLI inputs changed during build")
     if target == native:
@@ -169,7 +189,7 @@ def build(root, target, language=None, cross=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, choices=TARGETS)
+    parser.add_argument("--target", required=True, choices=CLI_TARGETS)
     parser.add_argument("--language", choices=("go", "rust", "cpp"))
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--cross", action="store_true", help="Go on macOS only; foreign binaries are build-only")

@@ -92,6 +92,9 @@ class CompilerTests(unittest.TestCase):
         outside.mkdir()
         sentinel = outside / "keep"
         sentinel.write_text("not compiler output")
+        # A working tree may hold gitignored DerivedData from an earlier build;
+        # the test needs the link to be the only entry at that path.
+        shutil.rmtree(self.project.parent / "DerivedData", ignore_errors=True)
         (self.project.parent / "DerivedData").symlink_to(outside)
         with self.assertRaisesRegex(ValueError, "symlinks"):
             compiler.compile_component(self.root, "/fake/tool4d")

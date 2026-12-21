@@ -19,13 +19,18 @@ from ci_config import load_config
 
 
 TARGET = "windows-x64"
+# Windows on ARM is released as a CLI asset only; the component ships x64.
+TARGET_MACHINES = {"windows-x64": 0x8664, "windows-arm64": 0xAA64}
 
 
-def paths(root):
+def paths(root, target=TARGET):
+    if target not in TARGET_MACHINES:
+        raise ValueError("unsupported Windows CLI target: " + target)
     root = Path(root).resolve()
     config = load_config(root, initialized=True)
-    binary = root / "build" / TARGET / (config["cli"] + ".exe")
-    backup = root / "build" / "windows-unsigned"
+    binary = root / "build" / target / (config["cli"] + ".exe")
+    backup = root / "build" / ("windows-unsigned" if target == TARGET
+                               else "windows-unsigned-" + target.split("-")[1])
     return root, config, binary, backup
 
 
@@ -40,13 +45,13 @@ def regular(path):
         raise ValueError("Windows signing requires regular files without symlinks: " + str(path))
 
 
-def snapshot(root):
-    root, config, binary, backup = paths(root)
+def snapshot(root, target=TARGET):
+    root, config, binary, backup = paths(root, target)
     release_revision(root)
     manifest = binary.with_name("build-manifest.json")
     regular(binary)
     regular(manifest)
-    status = verify(root, TARGET, binary)
+    status = verify(root, target, binary)
     if status.get("execution") != "passed":
         raise ValueError("Windows signing requires a natively tested CLI")
     if backup.exists() or any(path.is_symlink() for path in (backup, *backup.parents)):
@@ -57,17 +62,19 @@ def snapshot(root):
     if os.environ.get("GITHUB_OUTPUT"):
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
             output.write("cli=" + config["cli"] + "\n")
+            if target != TARGET:
+                output.write("target=" + target + "\n")
 
 
-def pe_fields(data):
+def pe_fields(data, machine=0x8664):
     def require(condition):
         if not condition:
-            raise ValueError("invalid Windows x64 PE image")
+            raise ValueError("invalid Windows PE image")
 
     require(len(data) >= 64 and data[:2] == b"MZ")
     header = struct.unpack_from("<I", data, 60)[0]
     require(header >= 64 and header + 24 <= len(data) and data[header:header + 4] == b"PE\0\0")
-    require(struct.unpack_from("<H", data, header + 4)[0] == 0x8664)
+    require(struct.unpack_from("<H", data, header + 4)[0] == machine)
     optional = header + 24
     optional_size = struct.unpack_from("<H", data, header + 20)[0]
     require(optional_size >= 152 and optional + optional_size <= len(data))
@@ -77,11 +84,11 @@ def pe_fields(data):
     return optional + 64, directory, struct.unpack_from("<II", data, directory)
 
 
-def verify_transformation(unsigned, signed):
+def verify_transformation(unsigned, signed, machine=0x8664):
     before = unsigned.read_bytes()
     after = signed.read_bytes()
-    checksum, directory, old_certificate = pe_fields(before)
-    new_checksum, new_directory, (offset, size) = pe_fields(after)
+    checksum, directory, old_certificate = pe_fields(before, machine)
+    new_checksum, new_directory, (offset, size) = pe_fields(after, machine)
     if (old_certificate != (0, 0) or (checksum, directory) != (new_checksum, new_directory)
             or offset < len(before) or offset > len(before) + 7 or offset % 8
             or size < 8 or offset + size != len(after) or any(after[len(before):offset])):
@@ -176,7 +183,7 @@ def verify_artifact_metadata(artifact_id, expected_digest, label):
     }
 
 
-def verify_central_artifact(root, config, binary, manifest, signed_dir):
+def verify_central_artifact(root, config, binary, manifest, signed_dir, target=TARGET):
     signed_dir = Path(signed_dir).resolve()
     if signed_dir.is_symlink() or not signed_dir.is_dir():
         raise ValueError("central signed artifact directory is missing or unsafe")
@@ -266,7 +273,7 @@ def verify_central_artifact(root, config, binary, manifest, signed_dir):
             or not re.fullmatch(r"[0-9a-f]{64}", str(signature.get("signer_root_sha256", "")).lower())
             or not re.fullmatch(r"[0-9a-f]{64}", str(signature.get("timestamp_root_sha256", "")).lower())):
         raise ValueError("central signing evidence lacks valid publisher, profile and timestamp checks")
-    verify_transformation(binary, signed)
+    verify_transformation(binary, signed, TARGET_MACHINES[target])
     verify_signature(signed, signature["subject"])
     return {
         "service_workflow_ref": expected_service,
@@ -284,13 +291,13 @@ def verify_central_artifact(root, config, binary, manifest, signed_dir):
     }, signed
 
 
-def finalize(root, signed_dir=None):
-    root, config, binary, backup = paths(root)
+def finalize(root, signed_dir=None, target=TARGET):
+    root, config, binary, backup = paths(root, target)
     release_revision(root)
     manifest = binary.with_name("build-manifest.json")
     for path in (binary, manifest):
         regular(path)
-    status = verify(root, TARGET, binary)
+    status = verify(root, target, binary)
     if status.get("execution") != "passed":
         raise ValueError("Windows release requires a natively tested CLI")
     if signed_dir is None:
@@ -299,7 +306,7 @@ def finalize(root, signed_dir=None):
         return
     if os.environ.get("WINDOWS_SIGNING") != "true":
         raise ValueError("central signing artifact is not authorized by version policy")
-    signing, signed = verify_central_artifact(root, config, binary, manifest, signed_dir)
+    signing, signed = verify_central_artifact(root, config, binary, manifest, signed_dir, target)
     signed_hash = signing["binary_sha256"]
     backup.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(binary, backup / binary.name)
@@ -315,7 +322,7 @@ def finalize(root, signed_dir=None):
         raise ValueError("Windows signing manifest temporary path already exists")
     temporary.write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
     temporary.replace(manifest)
-    verify(root, TARGET, binary)
+    verify(root, target, binary)
 
 
 def main():
@@ -323,12 +330,13 @@ def main():
     parser.add_argument("stage", choices=("snapshot", "finalize"))
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--signed-artifact", type=Path)
+    parser.add_argument("--target", choices=tuple(TARGET_MACHINES), default=TARGET)
     args = parser.parse_args()
     try:
         if args.stage == "snapshot":
-            snapshot(args.root)
+            snapshot(args.root, args.target)
         else:
-            finalize(args.root, args.signed_artifact)
+            finalize(args.root, args.signed_artifact, args.target)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.exit(2, "Windows signing verification failed: " + str(error) + "\n")
 

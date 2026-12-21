@@ -153,7 +153,8 @@ class ReleaseRefTests(unittest.TestCase):
         self.assertIn("fetch-depth: 0", release)
         self.assertIn("source_sha: ${{ needs.preflight.outputs.source_sha }}", release)
         self.assertIn("release_call: true", release)
-        self.assertEqual(release.count("ref: ${{ needs.preflight.outputs.source_sha }}"), 4)
+        # Four canonical checkouts plus the two Windows ARM64 signing stages.
+        self.assertEqual(release.count("ref: ${{ needs.preflight.outputs.source_sha }}"), 6)
         self.assertEqual(release.count('validate --release --tag "$RELEASE_TAG"'), 2)
         self.assertIn('--tool4d .tools/tool4d.app/Contents/MacOS/tool4d --tag "$RELEASE_TAG"', release)
         self.assertIn("--create-tag --publish", release)

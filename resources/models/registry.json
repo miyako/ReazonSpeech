@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-21",
+  "models": [
+    {
+      "id": "reazonspeech-k2-v2-ja",
+      "name": "ReazonSpeech K2 v2 Japanese",
+      "status": "supported",
+      "quantization": "int8",
+      "description": "Japanese Zipformer transducer exported from reazon-research/reazonspeech-k2-v2.",
+      "manifest": {
+        "schema_version": 1,
+        "id": "reazonspeech-k2-v2-ja",
+        "name": "ReazonSpeech K2 v2 Japanese",
+        "architecture": "zipformer-transducer",
+        "language": {
+          "supported": [
+            "ja"
+          ],
+          "default": "ja"
+        },
+        "engine": {
+          "name": "sherpa-onnx",
+          "version": "2.0.4",
+          "api": "offline-transducer"
+        },
+        "source": {
+          "type": "huggingface",
+          "repository": "reazon-research/reazonspeech-k2-v2",
+          "revision": "291488c8151be24d7da4bf7af26e533fad96e407",
+          "license": "Apache-2.0",
+          "license_url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2"
+        },
+        "audio": {
+          "sample_rate": 16000,
+          "channels": 1,
+          "sample_type": "float32",
+          "feature_dimension": 80
+        },
+        "recognizer": {
+          "model_type": "transducer",
+          "decoding_method": "greedy_search",
+          "timestamps": true
+        },
+        "quantization": {
+          "encoder": "int8",
+          "decoder": "int8",
+          "joiner": "int8"
+        },
+        "files": {
+          "encoder": {
+            "path": "encoder-epoch-99-avg-1.int8.onnx",
+            "sha256": "2c7bd08a8a99f9ddd0d9e458456577b1f6279214e51426f114f9eced44c54e1d",
+            "size": 154670139
+          },
+          "decoder": {
+            "path": "decoder-epoch-99-avg-1.int8.onnx",
+            "sha256": "8f0bff94d38797b03b762634ed03211a8e303d06cc4603cdd0cf4199d6eb1485",
+            "size": 2959337
+          },
+          "joiner": {
+            "path": "joiner-epoch-99-avg-1.int8.onnx",
+            "sha256": "49cc7ea1d3d35a40a27442db5e89996da64bf0e683a903dce76e99e57a12e4de",
+            "size": 2696970
+          },
+          "tokens": {
+            "path": "tokens.txt",
+            "sha256": "2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def",
+            "size": 45754
+          }
+        },
+        "capabilities": {
+          "offline": true,
+          "native_streaming": false,
+          "vad": true,
+          "partial_hypotheses": true,
+          "sentence_timestamps": false,
+          "word_timestamps": false,
+          "speaker_diarization": false,
+          "languages": [
+            "ja"
+          ]
+        },
+        "status": "supported"
+      },
+      "downloads": [
+        {
+          "path": "encoder-epoch-99-avg-1.int8.onnx",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/encoder-epoch-99-avg-1.int8.onnx",
+          "sha256": "2c7bd08a8a99f9ddd0d9e458456577b1f6279214e51426f114f9eced44c54e1d",
+          "size": 154670139
+        },
+        {
+          "path": "decoder-epoch-99-avg-1.int8.onnx",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/decoder-epoch-99-avg-1.int8.onnx",
+          "sha256": "8f0bff94d38797b03b762634ed03211a8e303d06cc4603cdd0cf4199d6eb1485",
+          "size": 2959337
+        },
+        {
+          "path": "joiner-epoch-99-avg-1.int8.onnx",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/joiner-epoch-99-avg-1.int8.onnx",
+          "sha256": "49cc7ea1d3d35a40a27442db5e89996da64bf0e683a903dce76e99e57a12e4de",
+          "size": 2696970
+        },
+        {
+          "path": "tokens.txt",
+          "url": "https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/tokens.txt",
+          "sha256": "2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def",
+          "size": 45754
+        }
+      ]
+    },
+    {
+      "id": "sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01",
+      "name": "sherpa-onnx Zipformer Japanese (ReazonSpeech reference)",
+      "status": "experimental",
+      "quantization": "int8",
+      "description": "The sherpa-onnx reference artifact for the same ReazonSpeech K2 v2 acoustic model. Registered as a separate experimental entry for comparison because its tokenizer and model file names differ from the Hugging Face export.",
+      "available": false,
+      "unavailable_reason": "the upstream ONNX export is not pinned to verified checksums in this build; pass --model with a local directory instead"
+    },
+    {
+      "id": "reazonspeech-k2-v2-ja-en",
+      "name": "ReazonSpeech K2 v2 Japanese-English",
+      "status": "conditional",
+      "available": false,
+      "unavailable_reason": "No official ONNX export is published for the bilingual K2 model. The registry entry stays conditional until a pinned, hash-verified artifact exists.",
+      "description": "Reserved entry for the bilingual Japanese-English K2 model described in the upstream ReazonSpeech repository.",
+      "manifest": null,
+      "downloads": []
+    },
+    {
+      "id": "reazonspeech-k2-ja-en-mls-5k",
+      "name": "ReazonSpeech K2 Japanese-English MLS (5k hours)",
+      "status": "experimental",
+      "available": false,
+      "unavailable_reason": "The MLS checkpoint has no published ONNX export and has not been validated for streaming segmentation.",
+      "description": "Reserved entry for the experimental MLS bilingual checkpoint.",
+      "manifest": null,
+      "downloads": []
+    }
+  ],
+  "assets": [
+    {
+      "id": "silero-vad",
+      "name": "Silero VAD (ONNX)",
+      "status": "supported",
+      "description": "Voice activity detection model used by the bundled sherpa-onnx build.",
+      "manifest": {
+        "schema_version": 1,
+        "id": "silero-vad",
+        "name": "Silero VAD",
+        "engine": {
+          "name": "sherpa-onnx",
+          "version": "2.0.4",
+          "api": "vad"
+        },
+        "source": {
+          "type": "github-release",
+          "repository": "k2-fsa/sherpa-onnx",
+          "revision": "asr-models/silero_vad.onnx",
+          "license": "MIT",
+          "license_url": "https://github.com/snakers4/silero-vad"
+        },
+        "files": {
+          "model": {
+            "path": "silero_vad.onnx",
+            "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+            "size": 643854
+          }
+        }
+      },
+      "downloads": [
+        {
+          "path": "silero_vad.onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+          "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+          "size": 643854
+        }
+      ]
+    }
+  ]
+}
