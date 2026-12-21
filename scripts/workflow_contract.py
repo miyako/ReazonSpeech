@@ -454,7 +454,9 @@ def validate(root=ROOT):
                 "miyako/4d-windows-signing/.github/workflows/sign-windows.yml@" + signer_sha)
             and signer.get("with") == {
                 "unsigned-artifact-id": "${{ needs.windows_stage.outputs.artifact_id }}",
-                "unsigned-artifact-digest": "${{ needs.windows_stage.outputs.artifact_digest }}"},
+                "unsigned-artifact-digest": "${{ needs.windows_stage.outputs.artifact_digest }}",
+                # Two signings per run must upload distinct signed artifact names.
+                "artifact-suffix": "x64"},
             "Windows signing must call only the centrally authorized immutable workflow")
     verify_job = build["jobs"]["windows_verify"]
     verify_condition = (
@@ -529,7 +531,8 @@ def validate(root=ROOT):
             and arm64_signer.get("uses") == signer.get("uses")
             and arm64_signer.get("with") == {
                 "unsigned-artifact-id": "${{ needs.windows_arm64_stage.outputs.artifact_id }}",
-                "unsigned-artifact-digest": "${{ needs.windows_arm64_stage.outputs.artifact_digest }}"},
+                "unsigned-artifact-digest": "${{ needs.windows_arm64_stage.outputs.artifact_digest }}",
+                "artifact-suffix": "arm64"},
             "Windows ARM64 signing must call only the centrally authorized workflow")
     arm64_verify = build["jobs"]["windows_arm64_verify"]
     require(arm64_verify.get("if") == verify_condition.replace(

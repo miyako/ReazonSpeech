@@ -101,6 +101,8 @@ jobs:
     with:
       unsigned-artifact-id: ${{ needs.windows_stage.outputs.artifact_id }}
       unsigned-artifact-digest: ${{ needs.windows_stage.outputs.artifact_digest }}
+      # Two signings share one run, so each must name its signed artifact.
+      artifact-suffix: x64
 
   windows_verify:
     needs: [preflight, native, windows_stage, windows_sign]
@@ -226,6 +228,7 @@ jobs:
     with:
       unsigned-artifact-id: ${{ needs.windows_arm64_stage.outputs.artifact_id }}
       unsigned-artifact-digest: ${{ needs.windows_arm64_stage.outputs.artifact_digest }}
+      artifact-suffix: arm64
 
   windows_arm64_verify:
     needs: [preflight, native, windows_arm64_stage, windows_arm64_sign]
