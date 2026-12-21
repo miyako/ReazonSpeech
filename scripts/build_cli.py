@@ -173,9 +173,14 @@ def build(root, target, language=None, cross=False):
     executable.chmod(0o755)
     if selected == "cpp":
         # Release executables must stay self-contained: only the OS may be needed.
-        subprocess.run([sys.executable, str(root / "scripts" / "verify_linkage.py"),
-                        "--target", target, "--binary", str(executable)],
-                       check=True, capture_output=True, text=True, timeout=300)
+        verified = subprocess.run(
+            [sys.executable, str(root / "scripts" / "verify_linkage.py"),
+             "--target", target, "--binary", str(executable)],
+            capture_output=True, text=True, timeout=300)
+        if verified.returncode != 0:
+            detail = (verified.stderr or verified.stdout or "").strip()
+            raise ValueError("linkage verification failed for " + target
+                             + (": " + detail.splitlines()[-1] if detail else ""))
     if source_digest(root) != original_digest:
         raise ValueError("CLI inputs changed during build")
     if target == native:
