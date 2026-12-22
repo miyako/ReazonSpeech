@@ -26,7 +26,7 @@ TARGETS = ("macos-x64", "macos-arm64", "windows-x64")
 CLI_TARGETS = (*TARGETS, "windows-arm64")
 TARGET_RUNNERS = {
     "macos-x64": "macos-15-intel",
-    "macos-arm64": "macos-15",
+    "macos-arm64": "macos-14",
     "windows-x64": "windows-2022",
     "windows-arm64": "windows-11-arm",
 }
