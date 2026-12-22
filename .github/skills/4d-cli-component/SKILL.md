@@ -155,6 +155,17 @@ repository; none of them surface a normal error message:
   `ci_config.matrix`, the `assembly`/`compile` jobs,
   `workflow_contract.py` and the delivery test together, and treat a
   cancelled runnerless job as capacity rather than a code failure.
+- **`otool -L` describes a universal binary twice.** Each slice is introduced
+  by a `<path> (architecture <arch>):` header, and the second header is
+  path-shaped: parsing it as a dependency makes an assembled universal CLI
+  look like it links a non-system library, which only fails in the release
+  job that re-checks linkage after `lipo -create`. Skip those headers.
+- **A signed Windows artifact can only be executed on its own architecture.**
+  Verifying an Authenticode-signed ARM64 `windows-arm64` executable on an x64
+  runner fails with `[WinError 216] This version of %1 is not compatible...`
+  as soon as the CLI contract vectors run. Signature checks and PE inspection
+  are architecture-independent; execution is not. Run the ARM64 verify job on
+  an ARM64 Windows runner (`windows-11-arm`).
 - **Cross-job evidence must be root-relative.** Acceptance evidence,
   manifests and locks written by an earlier job must store root-relative
   POSIX paths (`dist/<component>.zip`), never absolute ones: the
