@@ -111,12 +111,13 @@ class CLITestCase(unittest.TestCase):
                 return candidate
         raise RuntimeError("the build did not produce " + EXECUTABLE_FILE)
 
-    def run_cli(self, arguments, stdin=""):
+    def run_cli(self, arguments, stdin="", env=None):
         return subprocess.run(
             [os.fspath(self.executable), *arguments],
             input=stdin.encode("utf-8"),
             capture_output=True,
             timeout=120,
+            env=None if env is None else {**os.environ, **env},
         )
 
     def assert_error(self, arguments, exit_code, code, message):
@@ -201,6 +202,31 @@ class InterfaceTests(CLITestCase):
             "AUDIO_READ_FAILED", "input file not found: tests/fixtures/absent.wav",
         )
         self.assertEqual(payload["error"]["details"]["path"], "tests/fixtures/absent.wav")
+
+    def test_japanese_paths(self):
+        # Windows opened UTF-8 paths in the system code page, so a Japanese file
+        # name, folder or user name was reported as missing.
+        with tempfile.TemporaryDirectory(prefix="録音 ") as directory:
+            audio = Path(directory) / "会議の音声.wav"
+            audio.write_bytes(b"not audio")
+            # The input is checked first: reaching the model lookup means the
+            # file was found.
+            result = self.run_cli(["transcribe", "--input", str(audio),
+                                   "--model-id", "no-such-model"])
+            payload = json.loads(result.stderr.decode("utf-8"))
+            self.assertEqual(payload["error"]["code"], "MODEL_NOT_FOUND")
+
+            model = Path(directory) / "モデル"
+            model.mkdir()
+            (model / "manifest.json").write_text("{}", encoding="utf-8")
+            result = self.run_cli(["models", "info", "--model", str(model)])
+            payload = json.loads(result.stderr.decode("utf-8"))
+            self.assertEqual(payload["error"]["code"], "MANIFEST_INVALID")
+
+            result = self.run_cli(["models", "list"], env={"REAZONSPEECH_CACHE_DIR": str(model)})
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+            payload = json.loads(result.stdout.decode("utf-8"))
+            self.assertEqual(Path(payload["cacheDir"]).name, "モデル")
 
     def test_backends_reports_sherpa(self):
         result = self.run_cli(["backends"])

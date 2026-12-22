@@ -32,7 +32,7 @@ End if
 | --- | --- |
 | 4D | 20.7 or later (project mode) |
 | macOS | 12 or later, Intel or Apple silicon (universal executable) |
-| Windows | 10/11 x64 (Windows ARM64 is not supported) |
+| Windows | 10 (version 1903 or later) or 11, x64 (Windows ARM64 is not supported) |
 | Disk | ~160 MB per installed model, in the user's model cache |
 | CPU | any; 4 threads are used by default, tuned with `threads` |
 | Memory | ~500 MB while a model is loaded; about 600 MB for an 11-minute recording |

@@ -113,6 +113,13 @@ if(APPLE)
   list(APPEND REAZONSPEECH_SOURCES src/audio/permission_mac.mm)
 endif()
 
+if(MSVC)
+  # Every path in the CLI is UTF-8 text. The manifest makes that the process code
+  # page, so std::filesystem, streams and getenv accept Japanese paths whatever
+  # the system locale is (Windows 10 version 1903 or later).
+  list(APPEND REAZONSPEECH_SOURCES src/utf8.manifest)
+endif()
+
 add_executable(reazonspeech-cli ${REAZONSPEECH_SOURCES})
 
 target_include_directories(reazonspeech-cli PRIVATE
