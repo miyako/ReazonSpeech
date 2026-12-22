@@ -261,6 +261,27 @@ class WindowsSigningTests(unittest.TestCase):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, "metadata does not match"):
                     VERIFY_ARTIFACT_METADATA("345678", "1" * 64, "unsigned")
 
+    def test_staged_artifact_name_carries_the_architecture_slug(self):
+        metadata = {
+            "id": 345678, "name": "windows-unsigned-arm64-789012-2",
+            "digest": "sha256:" + "1" * 64, "expired": False,
+            "size_in_bytes": 100,
+            "workflow_run": {
+                "id": 789012, "repository_id": 123456, "head_sha": self.revision,
+            },
+        }
+        with patch.object(windows_signing.urllib.request, "urlopen",
+                          return_value=io.BytesIO(json.dumps(metadata).encode())):
+            result = VERIFY_ARTIFACT_METADATA("345678", "1" * 64, "unsigned")
+        self.assertEqual(result["name"], "windows-unsigned-arm64-789012-2")
+        for name in ("windows-unsigned-789012-2-ARM64", "windows-unsigned-" + "9" * 8 + "-2",
+                     "windows-signed-789012-2-arm64"):
+            with self.subTest(name=name), patch.object(
+                    windows_signing.urllib.request, "urlopen",
+                    return_value=io.BytesIO(json.dumps(dict(metadata, name=name)).encode())):
+                with self.assertRaisesRegex(ValueError, "metadata does not match"):
+                    VERIFY_ARTIFACT_METADATA("345678", "1" * 64, "unsigned")
+
     def test_signed_artifact_name_carries_the_caller_artifact_slug(self):
         metadata = {
             "id": 345678, "name": "windows-signed-789012-2-x64",

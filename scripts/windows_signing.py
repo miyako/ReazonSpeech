@@ -161,13 +161,19 @@ def verify_artifact_metadata(artifact_id, expected_digest, label):
     except (OSError, ValueError, urllib.error.URLError, TimeoutError):
         raise ValueError("GitHub " + label + " artifact metadata could not be verified") from None
     run = metadata.get("workflow_run") if isinstance(metadata, dict) else None
-    # The central workflow appends the caller's artifact slug to its signed
-    # upload, so a run that signs twice keeps two distinct artifact names.
+    # A caller that signs two architectures in one dispatch names each staged
+    # upload windows-unsigned-<arch>-<run>-<attempt> and receives back
+    # windows-signed-<run>-<attempt>-<arch>, so both names carry one slug.
+    slug = r"[a-z0-9](?:[a-z0-9-]{0,14}[a-z0-9])?"
+    stem = re.escape(run_id + "-" + attempt)
     suffix = os.environ.get("SIGNED_ARTIFACT_SUFFIX", "") if label == "signed" else ""
-    expected_name = "windows-" + label + "-" + run_id + "-" + attempt + ("-" + suffix if suffix else "")
+    if label == "signed":
+        pattern = r"windows-signed-" + stem + ("-" + re.escape(suffix) if suffix else "")
+    else:
+        pattern = r"windows-unsigned-(?:" + slug + "-)?" + stem
     if (not isinstance(run, dict)
             or str(metadata.get("id")) != artifact_id
-            or metadata.get("name") != expected_name
+            or not re.fullmatch(pattern, str(metadata.get("name", "")))
             or metadata.get("expired") is not False
             or digest(metadata.get("digest", ""), label + " artifact metadata digest") != expected_digest
             or str(run.get("id")) != run_id
@@ -177,7 +183,7 @@ def verify_artifact_metadata(artifact_id, expected_digest, label):
         raise ValueError("GitHub " + label + " artifact metadata does not match the release run and digest")
     return {
         "id": artifact_id,
-        "name": expected_name,
+        "name": metadata.get("name"),
         "digest": expected_digest,
         "run_id": run_id,
         "repository_id": repository_id,
