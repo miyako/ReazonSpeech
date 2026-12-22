@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Install | ReazonSpeech for 4D</title><meta name="description" content="Requirements, component installation and the one-time model download."><meta property="og:title" content="Install | ReazonSpeech for 4D"><meta property="og:description" content="Requirements, component installation and the one-time model download."><link rel="canonical" href="https://miyako.github.io/ReazonSpeech/docs/"><link rel="icon" href="/ReazonSpeech/logo.svg"><link rel="stylesheet" href="/ReazonSpeech/_astro/Base.DxQDL6i-.css"></head><body><header class="top"><div class="nav"><nav aria-label="Main"><a href="/ReazonSpeech/"><img src="/ReazonSpeech/logo.svg" alt="">ReazonSpeech for 4D</a><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/" aria-current="page">Docs</a><a href="https://github.com/miyako/ReazonSpeech">GitHub</a></nav></div></header><main><div class="shell"><nav aria-label="Documentation"><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/" aria-current="page">Install</a><a href="/ReazonSpeech/docs/api/">API reference</a><a href="/ReazonSpeech/docs/cli/">Command line</a><a href="/ReazonSpeech/docs/limits/">Known limits</a></nav><article class="doc"><h1>Install</h1><h2 id="requirements">Requirements</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4D</td>
+<td>20.7 or later, project mode</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>12 or later, Intel or Apple silicon</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>10 or 11, x64. The component does not support Windows on Arm; the <a href="cli/">command line tool</a> does.</td>
+</tr>
+<tr>
+<td>Disk</td>
+<td>About 160 MB for the model</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>Allow about 600 MB while audio is being read</td>
+</tr>
+</tbody>
+</table>
+<h2 id="add-the-component">Add the component</h2>
+<ol>
+<li>Download <a href="https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/ReazonSpeech.zip">ReazonSpeech.zip</a> and unzip it.</li>
+<li>Create a folder named <code>Components</code> next to your project’s <code>Project</code> folder.</li>
+<li>Move <code>ReazonSpeech.4dbase</code> into it and reopen the project.</li>
+</ol>
+<p>If your version of 4D has the Dependency manager, you can add the GitHub repository <code>miyako/ReazonSpeech</code> with the tag <code>0.1.0</code> instead. The tag has no <code>v</code> in front.</p>
+<h2 id="choose-the-target">Choose the target</h2>
+<p>The constructor needs to know which bundled program to run. Put that choice in one method and call it everywhere:</p>
+<figure class="listing"><figcaption>Speech_Tool<button type="button" class="copy">Copy</button></figcaption><pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8; overflow-x: auto;" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#89DDFF;font-style:italic">#DECLARE</span><span style="color:#BABED8">()</span><span style="color:#89DDFF">-></span><span style="color:#BABED8">$tool : </span><span style="color:#FFCB6B">cs.ReazonSpeech.Transcriber</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">var</span><span style="color:#BABED8"> $target : </span><span style="color:#FFCB6B">Text</span></span>
+<span class="line"><span style="color:#BABED8">$target</span><span style="color:#89DDFF">:=</span><span style="color:#C3E88D">"macOS-universal"</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">If</span><span style="color:#BABED8"> (Is Windows)</span></span>
+<span class="line"><span style="color:#BABED8">	$target</span><span style="color:#89DDFF">:=</span><span style="color:#C3E88D">"Windows-x64"</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">End if</span></span>
+<span class="line"><span style="color:#BABED8">$tool</span><span style="color:#89DDFF">:=</span><span style="color:#FFCB6B">cs.ReazonSpeech.Transcriber.new</span><span style="color:#BABED8">($target; </span><span style="color:#C3E88D">""</span><span style="color:#BABED8">)</span></span></code></pre></figure>
+<h2 id="download-the-model">Download the model</h2>
+<p>The speech model is not inside the component. Download it once per user on each computer:</p>
+<figure class="listing"><figcaption>Speech_Setup<button type="button" class="copy">Copy</button></figcaption><pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8; overflow-x: auto;" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#89DDFF;font-style:italic">#DECLARE</span><span style="color:#BABED8">()</span><span style="color:#89DDFF">-></span><span style="color:#BABED8">$result : </span><span style="color:#FFCB6B">Object</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">var</span><span style="color:#BABED8"> $tool : </span><span style="color:#FFCB6B">cs.ReazonSpeech.Transcriber</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">var</span><span style="color:#BABED8"> $model : </span><span style="color:#FFCB6B">Object</span></span>
+<span class="line"><span style="color:#BABED8">$tool</span><span style="color:#89DDFF">:=</span><span style="color:#82AAFF">Speech_Tool</span></span>
+<span class="line"><span style="color:#BABED8">$result</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.models</span><span style="color:#BABED8">()</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">If</span><span style="color:#BABED8"> ($result.ok)</span></span>
+<span class="line"><span style="color:#BABED8">	$model</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$result.value.models</span><span style="color:#82AAFF">.query</span><span style="color:#BABED8">(</span><span style="color:#C3E88D">"id = :1"</span><span style="color:#BABED8">; $tool.model)</span><span style="color:#82AAFF">.first</span><span style="color:#BABED8">()</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">	If</span><span style="color:#BABED8"> (Not($model.installed))</span></span>
+<span class="line"><span style="color:#464B5D;font-style:italic">		// About 160 MB, once per machine and user</span></span>
+<span class="line"><span style="color:#BABED8">		$result</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.install</span><span style="color:#BABED8">($tool.model; New object(</span><span style="color:#C3E88D">"timeout"</span><span style="color:#BABED8">; </span><span style="color:#F78C6C">1800</span><span style="color:#BABED8">))</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">	End if</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">End if</span></span></code></pre></figure>
+<p>The download comes from the internet and every file is checked against a fixed SHA-256 before use. It is stored here:</p>
+<ul>
+<li><strong>macOS:</strong> <code>~/Library/Application Support/ReazonSpeech/Models</code></li>
+<li><strong>Windows:</strong> <code>%APPDATA%\ReazonSpeech\Models</code></li>
+</ul>
+<p><code>install()</code> waits until the download ends, so call it from a worker if your app is showing a window.</p>
+<h2 id="check-an-installation">Check an installation</h2>
+<p><code>Speech_Tool.doctor()</code> reports the program version, installed models and processor details. If <code>value.models</code> is empty, the model has not been downloaded.</p>
+<p>Next, follow the <a href="../tutorial/">tutorial</a>.</p></article></div></main><footer class="band"><div class="in"><p>The component is MIT licensed. The ReazonSpeech K2 v2 model is by <a href="https://github.com/reazon-research/ReazonSpeech">Reazon Human Interaction Lab</a>, Apache-2.0, and is downloaded separately.</p><p><a href="https://github.com/miyako/ReazonSpeech/releases/tag/0.1.0">Release 0.1.0</a> · <a href="https://github.com/miyako/ReazonSpeech/issues">Report a problem</a></p></div></footer><script type="module">document.querySelectorAll(`.copy`).forEach(e=>e.addEventListener(`click`,async()=>{let t=e.closest(`.listing`)?.querySelector(`pre`)?.textContent??``;try{await navigator.clipboard.writeText(t),e.textContent=`Copied`}catch{e.textContent=`Copy failed`}setTimeout(()=>e.textContent=`Copy`,1500)}));</script></body></html>

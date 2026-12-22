@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Command line | ReazonSpeech for 4D</title><meta name="description" content="Use the signed reazonspeech-cli program on macOS and Windows without 4D."><meta property="og:title" content="Command line | ReazonSpeech for 4D"><meta property="og:description" content="Use the signed reazonspeech-cli program on macOS and Windows without 4D."><link rel="canonical" href="https://miyako.github.io/ReazonSpeech/docs/cli/"><link rel="icon" href="/ReazonSpeech/logo.svg"><link rel="stylesheet" href="/ReazonSpeech/_astro/Base.DxQDL6i-.css"></head><body><header class="top"><div class="nav"><nav aria-label="Main"><a href="/ReazonSpeech/"><img src="/ReazonSpeech/logo.svg" alt="">ReazonSpeech for 4D</a><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/" aria-current="page">Docs</a><a href="https://github.com/miyako/ReazonSpeech">GitHub</a></nav></div></header><main><div class="shell"><nav aria-label="Documentation"><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/">Install</a><a href="/ReazonSpeech/docs/api/">API reference</a><a href="/ReazonSpeech/docs/cli/" aria-current="page">Command line</a><a href="/ReazonSpeech/docs/limits/">Known limits</a></nav><article class="doc"><h1>Command line</h1><p>The same speech engine is available as a single program that needs nothing else installed. Download it for <a href="https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-macos-universal.zip">macOS</a>, <a href="https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-windows-x64.zip">Windows x64</a> or <a href="https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-windows-arm64.zip">Windows on Arm</a>.</p>
+<p>The program shares its model folder with the component, so a model installed by one is ready for the other.</p>
+<h2 id="get-started">Get started</h2>
+<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="sh"><code><span class="line"><span style="color:#FFCB6B">reazonspeech-cli</span><span style="color:#C3E88D"> models</span><span style="color:#C3E88D"> download</span><span style="color:#C3E88D"> --id</span><span style="color:#C3E88D"> reazonspeech-k2-v2-ja</span></span>
+<span class="line"><span style="color:#FFCB6B">reazonspeech-cli</span><span style="color:#C3E88D"> transcribe</span><span style="color:#C3E88D"> --input</span><span style="color:#C3E88D"> memo.wav</span><span style="color:#C3E88D"> --model-id</span><span style="color:#C3E88D"> reazonspeech-k2-v2-ja</span><span style="color:#C3E88D"> --format</span><span style="color:#C3E88D"> text</span></span></code></pre>
+<p>If your shell cannot find the command, run it from its own folder as <code>./reazonspeech-cli</code>.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transcribe --input FILE.wav</code></td>
+<td>Read one short utterance</td>
+</tr>
+<tr>
+<td><code>serve --source file --input FILE.wav</code></td>
+<td>Read a recording of any length as a stream of events</td>
+</tr>
+<tr>
+<td><code>models list</code></td>
+<td>Show available and installed models</td>
+</tr>
+<tr>
+<td><code>models download --id ID</code></td>
+<td>Download and verify a model</td>
+</tr>
+<tr>
+<td><code>models remove --id ID</code></td>
+<td>Delete an installed model</td>
+</tr>
+<tr>
+<td><code>doctor</code></td>
+<td>Report versions, model folder and microphone state</td>
+</tr>
+<tr>
+<td><code>devices</code></td>
+<td>List audio inputs</td>
+</tr>
+<tr>
+<td><code>--version</code>, <code>--help</code></td>
+<td>Print the version or all options</td>
+</tr>
+</tbody>
+</table>
+<p><code>transcribe</code> and <code>serve</code> need <code>--model-id ID</code> or <code>--model FOLDER</code>.</p>
+<h2 id="output-formats">Output formats</h2>
+<p><code>transcribe --format</code> accepts <code>text</code>, <code>json</code>, <code>jsonl</code>, <code>srt</code> and <code>vtt</code>. Add <code>--output FILE</code> to write to a file and <code>--overwrite</code> to replace one.</p>
+<p><code>transcribe</code> has the same <a href="../limits/">length limit</a> as the component’s method. For longer recordings, use <code>serve</code>.</p>
+<h2 id="long-recordings">Long recordings</h2>
+<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="sh"><code><span class="line"><span style="color:#FFCB6B">reazonspeech-cli</span><span style="color:#C3E88D"> serve</span><span style="color:#C3E88D"> --source</span><span style="color:#C3E88D"> file</span><span style="color:#C3E88D"> --input</span><span style="color:#C3E88D"> meeting.wav</span><span style="color:#BABED8"> \</span></span>
+<span class="line"><span style="color:#C3E88D">  --model-id</span><span style="color:#C3E88D"> reazonspeech-k2-v2-ja</span></span></code></pre>
+<p>Each line of output is one JSON object. Lines whose <code>kind</code> is <code>final</code> hold the text:</p>
+<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="json"><code><span class="line"><span style="color:#89DDFF">{</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">kind</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#89DDFF">&quot;</span><span style="color:#C3E88D">final</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">,</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">id</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#89DDFF">&quot;</span><span style="color:#C3E88D">utt-000001</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">,</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">text</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#89DDFF">&quot;</span><span style="color:#C3E88D">…</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">,</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">t0</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#F78C6C">180</span><span style="color:#89DDFF">,</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">t1</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#F78C6C">7492</span><span style="color:#89DDFF">,</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">durationMs</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#F78C6C">7312</span><span style="color:#89DDFF">,</span><span style="color:#89DDFF">&quot;</span><span style="color:#C792EA">language</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">:</span><span style="color:#89DDFF">&quot;</span><span style="color:#C3E88D">ja</span><span style="color:#89DDFF">&quot;</span><span style="color:#89DDFF">}</span></span></code></pre>
+<p>Other kinds include <code>ready</code>, <code>status</code>, <code>speech</code>, <code>stats</code>, <code>error</code> and <code>stopped</code>. The example above leaves out some fields.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Success</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Invalid arguments</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Model or language problem</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Audio problem</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Runtime problem</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Download failed</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Output could not be written</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Missing dependency</td>
+</tr>
+<tr>
+<td>130</td>
+<td>Interrupted</td>
+</tr>
+</tbody>
+</table></article></div></main><footer class="band"><div class="in"><p>The component is MIT licensed. The ReazonSpeech K2 v2 model is by <a href="https://github.com/reazon-research/ReazonSpeech">Reazon Human Interaction Lab</a>, Apache-2.0, and is downloaded separately.</p><p><a href="https://github.com/miyako/ReazonSpeech/releases/tag/0.1.0">Release 0.1.0</a> · <a href="https://github.com/miyako/ReazonSpeech/issues">Report a problem</a></p></div></footer><script type="module">document.querySelectorAll(`.copy`).forEach(e=>e.addEventListener(`click`,async()=>{let t=e.closest(`.listing`)?.querySelector(`pre`)?.textContent??``;try{await navigator.clipboard.writeText(t),e.textContent=`Copied`}catch{e.textContent=`Copy failed`}setTimeout(()=>e.textContent=`Copy`,1500)}));</script></body></html>
