@@ -210,6 +210,21 @@ stdout, so the stream stays parseable.
 Exit codes: `0` ok, `2` invalid arguments, `3` model or language, `4` audio,
 `5` runtime, `6` download, `7` output, `8` missing dependency, `130` interrupted.
 
+The same executable is published on its own, for shell scripts and for 4D
+sessions that never install the component:
+
+| Asset | Runs on |
+| --- | --- |
+| `reazon-cli-macos-universal.zip` | macOS 12+, Intel and Apple silicon (one universal executable, Developer ID signed and notarized) |
+| `reazon-cli-windows-x64.zip` | Windows 10/11 x64, Authenticode signed |
+| `reazon-cli-windows-arm64.zip` | Windows 11 on Arm, Authenticode signed |
+
+Each ZIP holds the single executable, `reazonspeech-cli`
+(`reazonspeech-cli.exe` on Windows), statically linked; nothing else has to be
+installed. The model is the same one the component downloads. Third-party
+notices for the statically linked speech engine ship with the component in
+`Resources/licenses/` and in this repository, not inside the CLI ZIP.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
