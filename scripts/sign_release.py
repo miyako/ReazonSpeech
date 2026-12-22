@@ -387,11 +387,17 @@ def submission_uuid(value):
     return str(parsed)
 
 
-def notarize(commands, dmg, secrets):
+def notarize(commands, artifact, secrets, *, staple=True):
+    """Require an Accepted notarization, then staple the ticket to the artifact.
+
+    Only a DMG, package or bundle can carry a ticket: stapler exits 66 on a ZIP.
+    A caller submitting a ZIP must pass staple=False; Gatekeeper then finds the
+    ticket online by the signed executable's code hash.
+    """
     command_error = None
     try:
         out, _ = commands.run("notarytool submit", [
-            XCRUN, "notarytool", "submit", dmg, *notary_credentials(secrets),
+            XCRUN, "notarytool", "submit", artifact, *notary_credentials(secrets),
             "--wait", "--timeout", "30m", "--output-format", "json",
         ], timeout=1860)
     except CommandError as error:
@@ -433,8 +439,9 @@ def notarize(commands, dmg, secrets):
         raise SigningError(redact(prefix + "notarytool: status is not Accepted; " + "; ".join(details), secrets))
     if command_error:
         raise command_error
-    commands.run("DMG staple", [XCRUN, "stapler", "staple", dmg])
-    commands.run("DMG staple validate", [XCRUN, "stapler", "validate", dmg])
+    if staple:
+        commands.run("DMG staple", [XCRUN, "stapler", "staple", artifact])
+        commands.run("DMG staple validate", [XCRUN, "stapler", "validate", artifact])
     return identifier
 
 

@@ -1,4 +1,5 @@
 """Release CLI assets must be self-contained, signed evidence-bound archives."""
+import contextlib
 import json
 from pathlib import Path
 import struct
@@ -11,6 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import cli_assets
+import sign_release
 import test_delivery
 import verify_linkage
 
@@ -143,6 +145,66 @@ class MacOSDependencyTests(unittest.TestCase):
                      "/opt/homebrew/lib/libcurl.4.dylib",
                      "/System/Library/Frameworks/WebKit.framework/Versions/A/WebKit"):
             self.assertFalse(verify_linkage.macos_allowed(path), path)
+
+
+class MacOSPackagingTests(unittest.TestCase):
+    """Drive the signed path with the real notarize() and only the tools faked."""
+
+    class Commands:
+        def __init__(self, status):
+            self.status = status
+            self.calls = []
+
+        def run(self, label, args, timeout=120, *, cwd=None):
+            args = [str(arg) for arg in args]
+            self.calls.append(args)
+            if "stapler" in args:
+                raise sign_release.SigningError("Stapler is incapable of working with ZIP archive files.")
+            if args[1:3] == ["notarytool", "submit"]:
+                return json.dumps({"id": "12345678-1234-1234-1234-123456789abc",
+                                   "status": self.status}), ""
+            return json.dumps({"issues": []}), ""
+
+    def package(self, status):
+        fixture = test_delivery.DeliveryTests("test_matrix_only_selected_language")
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        root = fixture.root
+        cli = cli_assets.load_config(root, initialized=True)["cli"]
+        for target in ("macos-x64", "macos-arm64"):
+            (root / "build" / target).mkdir(parents=True, exist_ok=True)
+            (root / "build" / target / cli).write_bytes(b"slice")
+        commands = self.Commands(status)
+        secrets = {name: "synthetic-" + name for name in sign_release.SECRET_NAMES}
+
+        @contextlib.contextmanager
+        def environment(*_):
+            yield commands, "A" * 40, "keychain", secrets
+
+        def lipo(args, **_):
+            if "-create" in args:
+                Path(args[-1]).write_bytes(b"universal")
+
+        with patch.object(cli_assets, "signing_environment", environment), \
+                patch.object(cli_assets, "require_tested"), \
+                patch.object(cli_assets, "commit", return_value="a" * 40), \
+                patch.object(cli_assets.subprocess, "run", side_effect=lipo), \
+                patch.object(cli_assets.verify_linkage, "verify", return_value={"ok": True}), \
+                patch.object(sign_release, "signature"):
+            return commands, cli_assets.package_macos(root, apple_signing=True)
+
+    def test_signed_zip_is_notarized_but_never_stapled(self):
+        commands, entry = self.package("Accepted")
+        self.assertTrue(entry["executable"]["signed"])
+        self.assertTrue(entry["executable"]["notarized"])
+        submitted = [call for call in commands.calls if call[1:3] == ["notarytool", "submit"]]
+        self.assertEqual(len(submitted), 1)
+        self.assertTrue(submitted[0][3].endswith(".zip"))
+        self.assertFalse([call for call in commands.calls if "stapler" in call])
+
+    def test_rejected_notarization_still_fails(self):
+        with self.assertRaisesRegex(ValueError, "status is not Accepted"):
+            self.package("Invalid")
 
 
 class ArchiveTests(unittest.TestCase):

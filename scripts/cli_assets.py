@@ -195,7 +195,8 @@ def package_macos(root, *, apple_signing=None, notarize=True):
             signed = True
         zip_executable(archive, binary)
         if environment is not None and notarize:
-            submit_notarization(commands, archive, secrets)
+            # A ZIP cannot be stapled; acceptance is still required.
+            submit_notarization(commands, archive, secrets, staple=False)
             notarized = True
     entry = record_asset(root, CLI_ASSET_NAMES[MACOS_ASSET], MACOS_ASSET, archive, binary,
                          {"architectures": ["x86_64", "arm64"], "signed": signed,

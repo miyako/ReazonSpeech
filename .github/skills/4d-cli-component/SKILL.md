@@ -160,6 +160,10 @@ repository; none of them surface a normal error message:
   path-shaped: parsing it as a dependency makes an assembled universal CLI
   look like it links a non-system library, which only fails in the release
   job that re-checks linkage after `lipo -create`. Skip those headers.
+- **A ZIP can be notarized but never stapled.** `stapler staple` exits 66 with
+  `Stapler is incapable of working with ZIP archive files`, after notarization
+  has already been Accepted. Submit the standalone CLI ZIP with
+  `notarize(..., staple=False)`; the DMG remains the stapled container.
 - **A signed Windows artifact can only be executed on its own architecture.**
   Verifying an Authenticode-signed ARM64 `windows-arm64` executable on an x64
   runner fails with `[WinError 216] This version of %1 is not compatible...`
