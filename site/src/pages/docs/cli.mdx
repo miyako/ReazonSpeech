@@ -1,0 +1,67 @@
+---
+layout: ../../layouts/Doc.astro
+title: Command line
+description: Use the signed reazonspeech-cli program on macOS and Windows without 4D.
+---
+The same speech engine is available as a single program that needs nothing else installed. Download it for [macOS](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-macos-universal.zip), [Windows x64](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-windows-x64.zip) or [Windows on Arm](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-windows-arm64.zip).
+
+The program shares its model folder with the component, so a model installed by one is ready for the other.
+
+## Get started
+
+```sh
+reazonspeech-cli models download --id reazonspeech-k2-v2-ja
+reazonspeech-cli transcribe --input memo.wav --model-id reazonspeech-k2-v2-ja --format text
+```
+
+If your shell cannot find the command, run it from its own folder as `./reazonspeech-cli`.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `transcribe --input FILE.wav` | Read one short utterance |
+| `serve --source file --input FILE.wav` | Read a recording of any length as a stream of events |
+| `models list` | Show available and installed models |
+| `models download --id ID` | Download and verify a model |
+| `models remove --id ID` | Delete an installed model |
+| `doctor` | Report versions, model folder and microphone state |
+| `devices` | List audio inputs |
+| `--version`, `--help` | Print the version or all options |
+
+`transcribe` and `serve` need `--model-id ID` or `--model FOLDER`.
+
+## Output formats
+
+`transcribe --format` accepts `text`, `json`, `jsonl`, `srt` and `vtt`. Add `--output FILE` to write to a file and `--overwrite` to replace one.
+
+`transcribe` has the same [length limit](../limits/) as the component's method. For longer recordings, use `serve`.
+
+## Long recordings
+
+```sh
+reazonspeech-cli serve --source file --input meeting.wav \
+  --model-id reazonspeech-k2-v2-ja
+```
+
+Each line of output is one JSON object. Lines whose `kind` is `final` hold the text:
+
+```json
+{"kind":"final","id":"utt-000001","text":"…","t0":180,"t1":7492,"durationMs":7312,"language":"ja"}
+```
+
+Other kinds include `ready`, `status`, `speech`, `stats`, `error` and `stopped`. The example above leaves out some fields.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success |
+| 2 | Invalid arguments |
+| 3 | Model or language problem |
+| 4 | Audio problem |
+| 5 | Runtime problem |
+| 6 | Download failed |
+| 7 | Output could not be written |
+| 8 | Missing dependency |
+| 130 | Interrupted |

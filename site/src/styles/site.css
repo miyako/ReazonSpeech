@@ -1,0 +1,33 @@
+:root{color-scheme:light dark;--navy:#17324d;--cyan:#62dcff;--bg:light-dark(#fff,#0f2438);--ink:light-dark(#17324d,#e6f4fb);--soft:light-dark(#4a6075,#a9c2d4);--line:light-dark(#cfdbe4,#2c4a64);--link:light-dark(#00618a,#62dcff);--field:light-dark(#e4f7fe,#17324d)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+h1,h2,h3{line-height:1.2;text-wrap:balance}h1{font-size:clamp(34px,5vw,56px);line-height:1.08;margin:0}h2{font-size:clamp(25px,3vw,34px);margin:0 0 .6em}h3{font-size:20px}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em}code{overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;padding:18px 20px;border-radius:6px;background:light-dark(#10263b,#071725)!important;font-size:14px;line-height:1.6;tab-size:3}pre code{font-size:1em;overflow-wrap:normal}
+.band{padding:clamp(40px,6vw,80px) max(5vw,18px)}.in{max-width:1160px;margin:auto}
+.top{background:var(--cyan);color:var(--navy)}
+.top nav{max-width:1160px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center}
+.nav{padding:10px max(5vw,18px)}.top nav a{color:var(--navy);text-decoration:none;padding:10px 0}.top nav a:hover,.top nav [aria-current]{text-decoration:underline;text-decoration-thickness:2px}
+.top nav a:first-child{font-weight:700;margin-right:auto;display:flex;gap:10px;align-items:center}.top nav img{width:30px;height:30px}
+.top :focus-visible{outline-color:var(--navy)}
+.hero{padding-top:clamp(28px,4vw,56px)}.hero p{max-width:60ch;font-size:19px;margin:18px 0 0}
+.wave{display:block;width:100%;height:clamp(120px,19vw,220px);fill:var(--navy);margin-top:36px}
+.said{font-size:clamp(20px,2.45vw,31px)!important;font-weight:700;max-width:none!important;line-height:1.5;margin-top:14px!important;word-break:normal;line-break:strict}
+.cap{font-size:15px!important}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}.go a{background:var(--navy);color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:700}.go a+a{background:none;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:clamp(28px,5vw,72px);align-items:start}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:32px}.nums strong{display:block;font-size:44px;line-height:1.1}.nums p{margin:8px 0 0;max-width:36ch}
+.field{background:var(--field)}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:11px 16px 11px 0;border-bottom:1px solid var(--line)}
+.scroll,.doc table{overflow-x:auto}.doc table{display:block}.doc td:first-child{min-width:9em}
+.listing{margin:24px 0}.listing figcaption{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700}
+.copy{font:inherit;font-weight:400;color:var(--link);background:none;border:0;padding:10px 0 10px 16px;min-height:44px;cursor:pointer}
+.shell{max-width:1160px;margin:auto;padding:clamp(28px,4vw,56px) max(5vw,18px) 80px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px}
+.shell>nav{font-size:16px;position:sticky;top:24px;align-self:start}.shell>nav a{display:block;padding:7px 0;text-decoration:none}.shell>nav [aria-current]{font-weight:700;color:var(--ink)}
+.doc{max-width:760px}.doc h1{font-size:clamp(32px,4vw,44px);margin-bottom:.5em}.doc h2{margin-top:1.9em;font-size:26px}.doc pre{margin:18px 0}.doc .listing pre{margin:0}
+.note{background:var(--field);padding:16px 20px;border-radius:6px;margin:24px 0}.note>:first-child{margin-top:0}.note>:last-child{margin-bottom:0}
+footer{background:var(--navy);color:#d6e8f3;font-size:15px}footer a{color:var(--cyan)}footer p{margin:0 0 8px;max-width:80ch}
+@media(max-width:800px){.shell{grid-template-columns:minmax(0,1fr);gap:24px}.shell>nav{position:static;display:flex;flex-wrap:wrap;gap:0 20px}.top nav a:first-child{width:100%}}

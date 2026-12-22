@@ -1,0 +1,103 @@
+---
+layout: ../../layouts/Doc.astro
+title: API reference
+description: Methods, options, results and error codes of cs.ReazonSpeech.Transcriber.
+---
+This page describes version 0.1.0 as it behaves in testing. Where a method does not yet work as intended, it says so.
+
+## Create a transcriber
+
+```4d
+$tool:=cs.ReazonSpeech.Transcriber.new($target; $model)
+```
+
+- `$target` is `"macOS-universal"` or `"Windows-x64"`.
+- `$model` is a model id. Pass an empty string for `reazonspeech-k2-v2-ja`, the only model available in this release.
+
+## Results
+
+Every method returns an object. Check `ok` first. On failure, `error` holds `code`, `message` and sometimes `details`.
+
+## Read a recording: start and status
+
+```4d
+$result:=$tool.start(New object("source"; "file"; "audio"; $file))
+$status:=$tool.status()
+```
+
+`start()` returns at once and the work continues in a 4D worker. Call `status()` until `running` is false. The text arrives all together when the session ends.
+
+| `status()` property | Contents |
+| --- | --- |
+| `state` | `starting`, `running`, `stopped`, `cancelled` or `failed`; `idle` when nothing has run |
+| `running` | True until the session ends |
+| `text` | All utterances joined together |
+| `finals` | One object per utterance: `id`, `text`, `t0`, `t1`, `durationMs`, `language`. Times are in milliseconds. |
+| `stats` | `audioSeconds`, `processedSeconds`, `rtf` and more |
+| `error` | Set when `state` is `failed` |
+
+`status()` describes the most recent session in the database, whichever instance started it.
+
+## Read one sentence: transcribe
+
+```4d
+$result:=$tool.transcribe($file; New object("language"; "ja"))
+```
+
+Waits for the answer and returns it in `value.text`. `value` also holds `language`, `model`, `audio`, `statistics` and `requestId`.
+
+<div class="note">
+
+**Use this for a single short utterance only.** In our tests with a repeated sentence, it returned the first sentence and dropped the rest without an error. Use a file session for anything longer.
+
+</div>
+
+## Options
+
+These apply to both `start()` and `transcribe()`. All are optional. Names with hyphens need the `New object("name"; value)` form.
+
+| Option | Meaning |
+| --- | --- |
+| `language` | `"ja"` or `"auto"` |
+| `threads` | Number of processor threads. Sessions used 4 by default in our tests. |
+| `timeout` | Seconds before the process is stopped. Default 300 for `transcribe()`, one day for `start()`. |
+| `vad` | `"silero"` or `"none"`: how speech is separated from silence |
+| `vad-threshold` | Speech detection threshold, 0.0 to 1.0 |
+| `max-utterance-ms` | Longest utterance before it is split |
+| `modelDir` | Path of a model folder to use instead of the installed one |
+
+`start()` also takes `realtime`. When true, the file is read at playback speed.
+
+## End sessions: terminate
+
+```4d
+$tool.terminate()
+```
+
+Ends every session in the database and discards text that is not finished. Any instance can call it, so it belongs in `On Exit`. It may take about five seconds.
+
+`stop()` and `cancel()` exist but [do not end a running session](../limits/) in 0.1.0.
+
+## Models and diagnostics
+
+| Method | Returns in `value` |
+| --- | --- |
+| `models()` | `models`, `assets`, `cacheDir`, `cliVersion`. Each model has `id`, `name`, `installed` and `available`. |
+| `install(id; options)` | `id`, `directory`, `files`, `bytesDownloaded`. Options: `timeout` in seconds (default 3600) and `force`. |
+| `doctor()` | `platform`, `architecture`, `cliVersion`, `engine`, `runtime`, `cpuThreads`, `cacheDir`, `models`, `microphone`, `vadAsset` |
+
+## Error codes
+
+| Code | What to do |
+| --- | --- |
+| `invalid_argument` | Pass a `4D.File` object, not a path, and check the option names |
+| `audio_not_found` | The file does not exist |
+| `AUDIO_FORMAT_UNSUPPORTED` | Convert the file to WAV |
+| `UNSUPPORTED_LANGUAGE` | Use `ja` or `auto` |
+| `MODEL_NOT_FOUND` | Run `install()` first |
+| `session_active` | Another session is running in this database. Wait for it or call `terminate()`. |
+| `cli_error` | The program stopped with an error. For a file session this is often an unreadable audio file. |
+| `missing_executable` | The component is incomplete. Install it again. |
+| `unsupported_architecture`, `unsupported_platform` | The target does not match this computer |
+| `launch_failed`, `process_error`, `process_terminated` | The program could not start, or ended early |
+| `invalid_protocol` | The program's answer could not be read |

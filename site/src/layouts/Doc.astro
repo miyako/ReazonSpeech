@@ -1,0 +1,12 @@
+---
+import Base from './Base.astro';
+const { title, description } = Astro.props.frontmatter;
+const b = import.meta.env.BASE_URL;
+const pages = [['Tutorial', 'tutorial/'], ['Install', 'docs/'], ['API reference', 'docs/api/'], ['Command line', 'docs/cli/'], ['Known limits', 'docs/limits/']];
+---
+<Base title={title + ' | ReazonSpeech for 4D'} description={description}>
+  <div class="shell">
+    <nav aria-label="Documentation">{pages.map(([t, h]) => <a href={b + h} aria-current={Astro.url.pathname === b + h ? 'page' : undefined}>{t}</a>)}</nav>
+    <article class="doc"><h1>{title}</h1><slot /></article>
+  </div>
+</Base>

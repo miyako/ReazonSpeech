@@ -1,0 +1,9 @@
+---
+import { Code } from 'astro:components';
+import fourd from '../fourd.mjs';
+const { code, name } = Astro.props;
+---
+<figure class="listing">
+  <figcaption>{name}<button type="button" class="copy">Copy</button></figcaption>
+  <Code code={code.trim()} lang={fourd} theme="material-theme-ocean" />
+</figure>

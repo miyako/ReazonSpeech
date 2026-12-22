@@ -1,0 +1,108 @@
+---
+layout: ../layouts/Doc.astro
+title: Transcribe recordings in 4D
+description: Build a small 4D tool that reads Japanese recordings, writes subtitles and keeps its form responsive.
+---
+import Listing from '../components/Listing.astro';
+import tool from '../examples/Speech_Tool.4dm?raw';
+import setup from '../examples/Speech_Setup.4dm?raw';
+import read from '../examples/Speech_Read.4dm?raw';
+import time from '../examples/Speech_Time.4dm?raw';
+import srt from '../examples/Speech_Srt.4dm?raw';
+import folder from '../examples/Speech_Folder.4dm?raw';
+import button from '../examples/Speech_Button.4dm?raw';
+import job from '../examples/Speech_Job.4dm?raw';
+import done from '../examples/Speech_Done.4dm?raw';
+import quit from '../examples/Speech_Quit.4dm?raw';
+
+You will read Japanese recordings into text, turn a folder of them into transcripts and subtitles, and then add a button that does the work without freezing the form.
+
+You need a 4D project with the [component installed](../docs/), and a WAV file of someone speaking Japanese. Create each listing below as a project method with the name shown.
+
+## 1. Choose the right program
+
+The component contains one program for macOS and one for Windows. This method picks the right one:
+
+<Listing name="Speech_Tool" code={tool} />
+
+## 2. Get the model
+
+Run this once. It downloads about 160 MB if the model is missing and returns quickly if it is already there.
+
+<Listing name="Speech_Setup" code={setup} />
+
+Check that the result's `ok` is true before you go on.
+
+## 3. Read one recording
+
+<Listing name="Speech_Read" code={read} />
+
+`start()` begins reading and returns at once. The loop then waits until the session ends. Try it with your file:
+
+```4d
+$status:=Speech_Read(File("/PACKAGE/memo.wav"))
+```
+
+Here `memo.wav` sits next to the `Project` folder. For our sample clip, `$status.finals` holds one utterance:
+
+```json
+[{
+  "id": "utt-000001",
+  "text": "気象庁は雪や路面の凍結による交通への影響に警戒するよう呼びかけています",
+  "t0": 180, "t1": 7492, "durationMs": 7312, "language": "ja"
+}]
+```
+
+`t0` and `t1` are the start and end in milliseconds. A longer recording gives one entry per utterance.
+
+## 4. Turn timings into subtitles
+
+SRT subtitles use times like `00:00:07,492`, so first convert the milliseconds:
+
+<Listing name="Speech_Time" code={time} />
+
+Then number each utterance and put its times above its text:
+
+<Listing name="Speech_Srt" code={srt} />
+
+## 5. Process a whole folder
+
+This writes a `.txt` and an `.srt` file beside each WAV file, replacing any with the same name. It returns a short report.
+
+<Listing name="Speech_Folder" code={folder} />
+
+One unreadable file does not stop the others. When we ran it on four files, including one that was not really a WAV file, the report was:
+
+```json
+[
+  {"file": "bad.wav", "error": "cli_error"},
+  {"file": "long.wav", "utterances": 80},
+  {"file": "memo.wav", "utterances": 1},
+  {"file": "stereo.wav", "utterances": 1}
+]
+```
+
+## 6. Add a button that doesn't freeze the form
+
+Create a form with a text input whose expression is `Form.text`, and a button that calls this method. Open the form with `DIALOG` and pass it an object, so that `Form` exists.
+
+<Listing name="Speech_Button" code={button} />
+
+The button hands the file to a worker named `speech` and returns immediately. The worker reads the file and sends the answer to the form:
+
+<Listing name="Speech_Job" code={job} />
+
+<Listing name="Speech_Done" code={done} />
+
+Always use the same worker name. The component runs one session at a time, and a single worker makes extra requests wait in line.
+
+## 7. Clean up when the app closes
+
+Call this from the `On Exit` database method so that no program is left running:
+
+<Listing name="Speech_Quit" code={quit} />
+
+## Where to go next
+
+- [API reference](../docs/api/) for every option and error code
+- [Known limits](../docs/limits/) before you ship
