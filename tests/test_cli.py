@@ -23,7 +23,7 @@ EXECUTABLE_NAME = "reazonspeech-cli"
 # CMake appends the platform suffix, so the built file is not the target name.
 EXECUTABLE_FILE = EXECUTABLE_NAME + (".exe" if os.name == "nt" else "")
 # Canonical version envelope; the release bump keeps this literal synchronized.
-VERSION_ENVELOPE = '{"protocol":1,"version":"0.1.0"}'
+VERSION_ENVELOPE = '{"protocol":1,"version":"0.1.1"}'
 
 
 def configured_language():

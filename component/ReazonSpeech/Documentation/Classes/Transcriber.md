@@ -119,7 +119,7 @@ host is actually running:
 
 ```sh
 reazonspeech-cli --version
-{"protocol":1,"version":"0.1.0"}
+{"protocol":1,"version":"0.1.1"}
 ```
 
 ## models, install, doctor

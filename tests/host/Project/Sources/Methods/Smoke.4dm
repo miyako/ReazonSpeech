@@ -52,7 +52,7 @@ If (Not($report.renamedExecutable.ok))
 End if
 $case:=New object("value"; JSON Parse($report.renamedExecutable.stdout))
 // The bundled executable must report this component's own version.
-If ($case.value.version#"0.1.0")
+If ($case.value.version#"0.1.1")
 	$report.success:=False
 End if
 If ($request.expectCompiled#$report.compiled)

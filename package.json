@@ -1,6 +1,6 @@
 {
   "name": "ReazonSpeech",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Offline and continuous Japanese/bilingual speech recognition via a bundled sherpa-onnx ReazonSpeech K2 CLI with NDJSON events and 4D callbacks",
   "license": "MIT",

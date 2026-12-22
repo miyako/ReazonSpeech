@@ -210,7 +210,7 @@ to reproduce anything, and to see what a host will get:
 | `reazonspeech-cli serve --source mic\|file [--input FILE] [--realtime]` | NDJSON event stream on stdout |
 | `reazonspeech-cli models list` / `models download --id ID [--force]` | Registry and verified download |
 | `reazonspeech-cli doctor` | Runtime, cache and microphone diagnostics |
-| `reazonspeech-cli --version` | `{"protocol":1,"version":"0.1.0"}` |
+| `reazonspeech-cli --version` | `{"protocol":1,"version":"0.1.1"}` |
 
 `transcribe --format json` prints one object with `schema_version:1`. `serve`
 writes one JSON object per line with `protocol:1` — `ready`, `partial`, `final`,

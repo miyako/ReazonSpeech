@@ -6,6 +6,6 @@
   "cli": "reazonspeech-cli",
   "language": "cpp",
   "feature": "Offline and continuous Japanese/bilingual speech recognition via a bundled sherpa-onnx ReazonSpeech K2 CLI with NDJSON events and 4D callbacks",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "feature_class": "Transcriber"
 }
