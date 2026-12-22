@@ -19,6 +19,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "tests" / "cli-contract.json"
 EXECUTABLE_NAME = "reazonspeech-cli"
+# CMake appends the platform suffix, so the built file is not the target name.
+EXECUTABLE_FILE = EXECUTABLE_NAME + (".exe" if os.name == "nt" else "")
 # Canonical version envelope; the release bump keeps this literal synchronized.
 VERSION_ENVELOPE = '{"protocol":1,"version":"0.1.0"}'
 
@@ -45,9 +47,9 @@ def locate_executable():
             raise RuntimeError("REAZONSPEECH_CLI does not point at a file: " + override)
         return path
     for candidate in (
-        ROOT / "cli" / "build" / "bin" / EXECUTABLE_NAME,
-        ROOT / "cli" / "build" / "Release" / EXECUTABLE_NAME,
-        ROOT / "build" / "local" / EXECUTABLE_NAME,
+        ROOT / "cli" / "build" / "bin" / EXECUTABLE_FILE,
+        ROOT / "cli" / "build" / "Release" / EXECUTABLE_FILE,
+        ROOT / "build" / "local" / EXECUTABLE_FILE,
     ):
         if candidate.is_file():
             return candidate
@@ -92,10 +94,10 @@ class CLITestCase(unittest.TestCase):
                     + result.stdout.decode("utf-8", errors="replace")
                     + result.stderr.decode("utf-8", errors="replace")
                 )
-        for candidate in (build / "bin" / EXECUTABLE_NAME, build / "Release" / EXECUTABLE_NAME):
+        for candidate in (build / "bin" / EXECUTABLE_FILE, build / "Release" / EXECUTABLE_FILE):
             if candidate.is_file():
                 return candidate
-        raise RuntimeError("the build did not produce " + EXECUTABLE_NAME)
+        raise RuntimeError("the build did not produce " + EXECUTABLE_FILE)
 
     def run_cli(self, arguments, stdin=""):
         return subprocess.run(
