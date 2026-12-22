@@ -211,7 +211,7 @@ class DeliveryTests(unittest.TestCase):
             # Native CI also builds the Windows ARM64 CLI asset.
             self.assertEqual([entry["target"] for entry in entries], list(ci_config.CLI_TARGETS))
             self.assertEqual([entry["runner"] for entry in entries],
-                             ["macos-15-intel", ("self-hosted", "macOS", "ARM64"), "windows-2022", "windows-11-arm"])
+                             ["macos-15-intel", ["self-hosted", "macOS", "ARM64"], "windows-2022", "windows-11-arm"])
             self.assertEqual({entry["language"] for entry in entries}, {language})
 
     def test_assembly_verifies_each_architecture_after_the_file(self):
