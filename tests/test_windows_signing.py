@@ -261,6 +261,28 @@ class WindowsSigningTests(unittest.TestCase):
                 with self.subTest(key=key), self.assertRaisesRegex(ValueError, "metadata does not match"):
                     VERIFY_ARTIFACT_METADATA("345678", "1" * 64, "unsigned")
 
+    def test_signed_artifact_name_carries_the_caller_artifact_slug(self):
+        metadata = {
+            "id": 345678, "name": "windows-signed-789012-2-x64",
+            "digest": "sha256:" + "1" * 64, "expired": False,
+            "size_in_bytes": 100,
+            "workflow_run": {
+                "id": 789012, "repository_id": 123456, "head_sha": self.revision,
+            },
+        }
+        environment = {"SIGNED_ARTIFACT_SUFFIX": "x64"}
+        with patch.dict(os.environ, environment), patch.object(
+                windows_signing.urllib.request, "urlopen",
+                return_value=io.BytesIO(json.dumps(metadata).encode())):
+            result = VERIFY_ARTIFACT_METADATA("345678", "1" * 64, "signed")
+        self.assertEqual(result["name"], "windows-signed-789012-2-x64")
+        unsuffixed = dict(metadata, name="windows-signed-789012-2")
+        with patch.dict(os.environ, environment), patch.object(
+                windows_signing.urllib.request, "urlopen",
+                return_value=io.BytesIO(json.dumps(unsuffixed).encode())):
+            with self.assertRaisesRegex(ValueError, "metadata does not match"):
+                VERIFY_ARTIFACT_METADATA("345678", "1" * 64, "signed")
+
     def test_malformed_pe_signature_is_rejected(self):
         self.central_artifact()
         signed = self.signed_dir / "signed/example-cli.exe"

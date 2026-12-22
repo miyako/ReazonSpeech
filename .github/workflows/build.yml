@@ -122,6 +122,7 @@ jobs:
       INPUT_UNSIGNED_ARTIFACT_DIGEST: ${{ needs.windows_stage.outputs.artifact_digest }}
       SIGNED_ARTIFACT_ID: ${{ needs.windows_sign.outputs.signed-artifact-id }}
       SIGNED_ARTIFACT_DIGEST: ${{ needs.windows_sign.outputs.signed-artifact-digest }}
+      SIGNED_ARTIFACT_SUFFIX: x64
       GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
       GITHUB_REPOSITORY_OWNER_ID: ${{ github.repository_owner_id }}
       GITHUB_TOKEN: ${{ github.token }}
@@ -248,6 +249,7 @@ jobs:
       INPUT_UNSIGNED_ARTIFACT_DIGEST: ${{ needs.windows_arm64_stage.outputs.artifact_digest }}
       SIGNED_ARTIFACT_ID: ${{ needs.windows_arm64_sign.outputs.signed-artifact-id }}
       SIGNED_ARTIFACT_DIGEST: ${{ needs.windows_arm64_sign.outputs.signed-artifact-digest }}
+      SIGNED_ARTIFACT_SUFFIX: arm64
       GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
       GITHUB_REPOSITORY_OWNER_ID: ${{ github.repository_owner_id }}
       GITHUB_TOKEN: ${{ github.token }}

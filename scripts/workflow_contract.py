@@ -470,6 +470,7 @@ def validate(root=ROOT):
                 "WINDOWS_SIGNING": "${{ needs.preflight.outputs.windows_signing }}",
                 "INPUT_UNSIGNED_ARTIFACT_ID": "${{ needs.windows_stage.outputs.artifact_id }}",
                 "INPUT_UNSIGNED_ARTIFACT_DIGEST": "${{ needs.windows_stage.outputs.artifact_digest }}",
+                "SIGNED_ARTIFACT_SUFFIX": "x64",
                 "SIGNED_ARTIFACT_ID": "${{ needs.windows_sign.outputs.signed-artifact-id }}",
                 "SIGNED_ARTIFACT_DIGEST": "${{ needs.windows_sign.outputs.signed-artifact-digest }}",
                 "GITHUB_REPOSITORY_ID": "${{ github.repository_id }}",
@@ -541,7 +542,10 @@ def validate(root=ROOT):
             and arm64_verify.get("env") == {
                 key: value.replace("needs.windows_stage", "needs.windows_arm64_stage").replace(
                     "needs.windows_sign", "needs.windows_arm64_sign")
-                for key, value in verify_job["env"].items()},
+                for key, value in verify_job["env"].items()
+                # Each architecture names its own signed artifact slug.
+                if key != "SIGNED_ARTIFACT_SUFFIX"}
+                | {"SIGNED_ARTIFACT_SUFFIX": "arm64"},
             "Windows ARM64 verification must mirror the signed/skip policy")
     arm64_cli = [step for step in arm64_verify["steps"]
                  if step.get("run", "").startswith("python scripts/cli_assets.py")]

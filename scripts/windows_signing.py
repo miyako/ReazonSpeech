@@ -161,7 +161,10 @@ def verify_artifact_metadata(artifact_id, expected_digest, label):
     except (OSError, ValueError, urllib.error.URLError, TimeoutError):
         raise ValueError("GitHub " + label + " artifact metadata could not be verified") from None
     run = metadata.get("workflow_run") if isinstance(metadata, dict) else None
-    expected_name = "windows-" + label + "-" + run_id + "-" + attempt
+    # The central workflow appends the caller's artifact slug to its signed
+    # upload, so a run that signs twice keeps two distinct artifact names.
+    suffix = os.environ.get("SIGNED_ARTIFACT_SUFFIX", "") if label == "signed" else ""
+    expected_name = "windows-" + label + "-" + run_id + "-" + attempt + ("-" + suffix if suffix else "")
     if (not isinstance(run, dict)
             or str(metadata.get("id")) != artifact_id
             or metadata.get("name") != expected_name
