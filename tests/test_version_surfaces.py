@@ -24,6 +24,14 @@ def current_version():
     return json.loads((ROOT / "template.json").read_text(encoding="utf-8"))["version"]
 
 
+def following_version(mode="patch"):
+    # Derived, never a literal: a bump must not break the tests of the next Build.
+    major, minor, patch = map(int, current_version().split("."))
+    return {"patch": f"{major}.{minor}.{patch + 1}",
+            "minor": f"{major}.{minor + 1}.0",
+            "major": f"{major + 1}.0.0"}[mode]
+
+
 class VersionSurfaceTests(unittest.TestCase):
     def test_surfaces_are_synchronized(self):
         config, updates = bump_release.plan(ROOT, current_version())
@@ -32,7 +40,7 @@ class VersionSurfaceTests(unittest.TestCase):
         self.assertTrue(config["initialized"])
 
     def test_patch_plan_rewrites_every_surface(self):
-        config, updates = bump_release.plan(ROOT, "0.1.1")
+        config, updates = bump_release.plan(ROOT, following_version())
         expected = {
             "template.json",
             "package.json",
@@ -51,9 +59,10 @@ class VersionSurfaceTests(unittest.TestCase):
         ))
 
     def test_next_version_modes(self):
-        self.assertEqual(bump_release.next_version(ROOT, "patch", tags=[])["version"], "0.1.1")
-        self.assertEqual(bump_release.next_version(ROOT, "minor", tags=[])["version"], "0.2.0")
-        self.assertEqual(bump_release.next_version(ROOT, "major", tags=[])["version"], "1.0.0")
+        for mode in ("patch", "minor", "major"):
+            with self.subTest(mode=mode):
+                self.assertEqual(bump_release.next_version(ROOT, mode, tags=[])["version"],
+                                 following_version(mode))
 
     def test_unregistered_version_literal_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="version surface ") as name:
@@ -78,11 +87,11 @@ class VersionSurfaceTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError) as raised:
-                bump_release.plan(root, "0.1.1")
+                bump_release.plan(root, following_version())
             self.assertIn("stale component version literal", str(raised.exception))
 
     def test_contract_version_placeholder_is_a_rewritable_surface(self):
-        _, updates = bump_release.plan(ROOT, "0.1.1")
+        _, updates = bump_release.plan(ROOT, following_version())
         section = self._future_contract(updates)
         self.assertNotIn('"version": "' + current_version() + '"', section)
         self.assertIn('"version": "$VERSION"', section)
