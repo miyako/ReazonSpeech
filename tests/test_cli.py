@@ -94,7 +94,18 @@ class CLITestCase(unittest.TestCase):
                     + result.stdout.decode("utf-8", errors="replace")
                     + result.stderr.decode("utf-8", errors="replace")
                 )
-        for candidate in (build / "bin" / EXECUTABLE_FILE, build / "Release" / EXECUTABLE_FILE):
+        # A multi-config generator (Visual Studio) appends the configuration to
+        # RUNTIME_OUTPUT_DIRECTORY, so bin/Release/<name> is the usual Windows
+        # layout; search the build tree instead of guessing the suffix.
+        candidates = (
+            build / "bin" / EXECUTABLE_FILE,
+            build / "Release" / EXECUTABLE_FILE,
+            build / "bin" / "Release" / EXECUTABLE_FILE,
+        )
+        for candidate in candidates:
+            if candidate.is_file():
+                return candidate
+        for candidate in sorted(build.rglob(EXECUTABLE_FILE)):
             if candidate.is_file():
                 return candidate
         raise RuntimeError("the build did not produce " + EXECUTABLE_FILE)
