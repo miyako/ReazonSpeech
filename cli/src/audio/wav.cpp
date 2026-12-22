@@ -52,6 +52,13 @@ Conversion describe_format(const WavInfo& info) {
 
 }  // namespace
 
+Failure audio_too_long(const std::string& path, double max_seconds) {
+  return fail(errors::kAudioFormatUnsupported,
+              "audio is longer than the configured limit of " +
+                  std::to_string(static_cast<int>(max_seconds)) + " s",
+              {{"path", path}, {"limit_seconds", max_seconds}});
+}
+
 std::string WavInfo::codec_name() const {
   if (is_float) {
     return "float" + std::to_string(bits_per_sample);
@@ -84,8 +91,6 @@ bool read_wav_mono(const std::string& path, int target_rate, AudioBuffer& output
   bool have_format = false;
   bool have_data = false;
   std::unique_ptr<Resampler> resampler;
-  const int64_t max_frames =
-      static_cast<int64_t>(max_seconds * static_cast<double>(target_rate));
 
   auto decode_chunk = [&](int64_t data_bytes) -> bool {
     const int bytes_per_frame = info.channels * (info.bits_per_sample / 8);
@@ -93,6 +98,8 @@ bool read_wav_mono(const std::string& path, int target_rate, AudioBuffer& output
       failure = fail(errors::kAudioFormatUnsupported, "invalid WAVE frame size", {{"path", path}});
       return false;
     }
+    // The limit is a duration, so it counts frames at the file's own rate.
+    const int64_t max_frames = static_cast<int64_t>(max_seconds * info.sample_rate);
     const size_t frames_per_block = 4096;
     std::vector<unsigned char> buffer(frames_per_block * static_cast<size_t>(bytes_per_frame));
     std::vector<float> mono(frames_per_block);
@@ -150,10 +157,7 @@ bool read_wav_mono(const std::string& path, int target_rate, AudioBuffer& output
       }
       total_frames += static_cast<int64_t>(frames);
       if (total_frames > max_frames) {
-        failure = fail(errors::kAudioFormatUnsupported,
-                       "audio is longer than the configured limit of " +
-                           std::to_string(static_cast<int>(max_seconds)) + " s",
-                       {{"path", path}, {"limit_seconds", max_seconds}});
+        failure = audio_too_long(path, max_seconds);
         return false;
       }
       if (resampler) {

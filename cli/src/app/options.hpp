@@ -17,7 +17,7 @@ struct CommonOptions {
   std::string language = "auto";
   std::string strategy = "auto";
   std::string decoding_method = "greedy_search";
-  std::string timestamps = "none";
+  std::string timestamps = "segments";
   bool vad_enabled = true;
   double vad_threshold = 0.5;
   int vad_hangover_ms = 600;
@@ -138,7 +138,7 @@ inline bool parse_common_options(const ArgParser& parser, CommonOptions& options
     return false;
   }
 
-  options.timestamps = parser.get("timestamps", "none");
+  options.timestamps = parser.get("timestamps", "segments");
   if (options.timestamps == "words") {
     failure = fail(errors::kInvalidConfiguration,
                    "--timestamps words is not supported in protocol version 1",

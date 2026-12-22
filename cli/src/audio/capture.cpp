@@ -6,7 +6,6 @@
 #include <cstring>
 #include <mutex>
 
-#define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
 
 namespace rsn {

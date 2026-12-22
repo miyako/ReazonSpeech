@@ -12,6 +12,7 @@
 
 #include "app/args.hpp"
 #include "app/output.hpp"
+#include "audio/decode.hpp"
 #include "audio/resampler.hpp"
 #include "audio/wav.hpp"
 #include "common/errors.hpp"
@@ -22,6 +23,7 @@
 #include "model/paths.hpp"
 #include "model/registry.hpp"
 #include "protocol/writer.hpp"
+#include "vad/segmenter.hpp"
 
 namespace {
 
@@ -137,6 +139,79 @@ void test_wav_reader() {
         "a missing input file is rejected");
   check_equal(missing.code, std::string(rsn::errors::kAudioOpenFailed),
               "a missing input file reports AUDIO_OPEN_FAILED");
+}
+
+void write_bytes(const std::string& path, const std::string& bytes) {
+  std::FILE* file = std::fopen(path.c_str(), "wb");
+  if (file == nullptr) {
+    return;
+  }
+  std::fwrite(bytes.data(), 1, bytes.size(), file);
+  std::fclose(file);
+}
+
+void test_audio_limit() {
+  // The limit is a duration: a 48 kHz file must not hit it three times early.
+  const std::string path = temp_path("limit-48k.wav");
+  write_wav(path, 48000, 1, std::vector<int16_t>(48000 * 2, 100));
+  rsn::AudioBuffer buffer;
+  rsn::Failure failure;
+  check(rsn::read_audio_mono(path, 16000, buffer, failure, 2.0),
+        "a two second 48 kHz file fits a two second limit");
+  check(!rsn::read_audio_mono(path, 16000, buffer, failure, 1.0),
+        "a two second file exceeds a one second limit");
+  check_equal(failure.code, std::string(rsn::errors::kAudioFormatUnsupported),
+              "an over-long file reports AUDIO_FORMAT_UNSUPPORTED");
+}
+
+void test_compressed_audio() {
+  rsn::AudioBuffer buffer;
+  rsn::Failure failure;
+
+  // Forty silent MPEG-1 layer III frames: 128 kbit/s, 44.1 kHz, stereo. A zeroed
+  // side information block is a valid frame without coefficients.
+  std::string mp3;
+  for (int frame = 0; frame < 40; ++frame) {
+    std::string bytes(417, '\0');
+    bytes[0] = static_cast<char>(0xFF);
+    bytes[1] = static_cast<char>(0xFB);
+    bytes[2] = static_cast<char>(0x90);
+    mp3 += bytes;
+  }
+  write_bytes(temp_path("silence.mp3"), mp3);
+  check(rsn::read_audio_mono(temp_path("silence.mp3"), 16000, buffer, failure),
+        "an mp3 file is decoded");
+  check(buffer.duration_seconds() > 0.95 && buffer.duration_seconds() < 1.1,
+        "mp3 frames keep their duration after resampling");
+
+  // tone.flac: 0.5 s of a 440 Hz sine at half scale, 44.1 kHz stereo.
+  const std::string flac = std::string(REAZONSPEECH_TEST_ASSETS) + "/tone.flac";
+  check(rsn::read_audio_mono(flac, 16000, buffer, failure), "a flac file is decoded");
+  check(std::abs(static_cast<int>(buffer.samples.size()) - 8000) < 100,
+        "flac audio keeps its duration after resampling");
+  float peak = 0.0f;
+  for (float value : buffer.samples) {
+    peak = std::max(peak, std::fabs(value));
+  }
+  check(peak > 0.45f && peak < 0.55f, "flac audio keeps its amplitude");
+
+  write_bytes(temp_path("notes.mp3"), "OggS is not a supported container");
+  check(!rsn::read_audio_mono(temp_path("notes.mp3"), 16000, buffer, failure),
+        "an unsupported container is rejected whatever its extension");
+  check_equal(failure.code, std::string(rsn::errors::kAudioFormatUnsupported),
+              "an unsupported container reports AUDIO_FORMAT_UNSUPPORTED");
+}
+
+void test_fixed_chunks() {
+  const auto chunks = rsn::fixed_chunks(16000 * 45, 16000, 20000);
+  check_equal(chunks.size(), static_cast<size_t>(3), "45 s is three chunks of at most 20 s");
+  check_equal(chunks.back().offset + chunks.back().count, static_cast<size_t>(16000 * 45),
+              "chunks cover the whole recording");
+  const auto tail = rsn::fixed_chunks(16000 * 40 + 800, 16000, 20000);
+  check_equal(tail.size(), static_cast<size_t>(2), "a tail under one second joins the last chunk");
+  check_equal(tail.back().count, static_cast<size_t>(16000 * 20 + 800),
+              "the joined tail is not lost");
+  check(rsn::fixed_chunks(0, 16000, 20000).empty(), "no audio has no chunks");
 }
 
 nlohmann::json base_manifest() {
@@ -366,6 +441,9 @@ int main() {
   test_sha256();
   test_resampler();
   test_wav_reader();
+  test_audio_limit();
+  test_compressed_audio();
+  test_fixed_chunks();
   test_manifest();
   test_registry();
   test_args();

@@ -2,3 +2,5 @@
 *.png binary
 *.zip binary
 *.4DZ binary
+*.flac binary
+*.wav binary

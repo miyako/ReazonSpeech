@@ -29,6 +29,9 @@ struct AudioBuffer {
   }
 };
 
+// The error for a recording longer than `max_seconds`.
+Failure audio_too_long(const std::string& path, double max_seconds);
+
 // Decodes a RIFF/WAVE file to mono float32 at `target_rate`. Multi-channel input
 // is averaged down and other sample rates are band-limited resampled. Memory is
 // bounded by `max_seconds` (an explicit, reported limit rather than silent

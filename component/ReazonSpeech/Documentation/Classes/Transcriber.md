@@ -50,11 +50,14 @@ End if
 ```
 
 `$audio` must be a `4D.File`; a Text path is rejected so the caller cannot pass
-an accidental directory or a value of the wrong type. The CLI decodes WAV, FLAC,
-OGG and MP3 at any sample rate; 16 kHz mono is the fastest.
+an accidental directory or a value of the wrong type. The CLI decodes WAV, FLAC
+and MP3 at any sample rate, up to one hour per file; other formats fail with
+`AUDIO_FORMAT_UNSUPPORTED`.
 
 `value` contains `text` (Text), `language`, `segments`, `model`, `audio`,
-`statistics` and `requestId`. A silent file succeeds with empty `text`; that is
+`statistics` and `requestId`. `segments` holds one `{id, start_ms, end_ms, text,
+speaker_id}` per utterance: the recording is split at its pauses, because the
+model recognises one utterance at a time. A silent file succeeds with empty `text`; that is
 not an error.
 
 Options (all optional): `model`, `modelDir`, `language` (`ja`, `auto`),
@@ -72,11 +75,12 @@ and launches the CLI in a 4D worker process, so the calling process is never
 blocked. `source` is `"mic"` (default) or `"file"`; `"file"` requires `audio` as
 a `4D.File`. `timeout` is the process lifetime in seconds (default 86400, one
 day). `callback` names a host project method; when it is set it receives every
-protocol event.
+protocol event as its one Object parameter, once the session has ended. The host
+method needs the **Shared by components and host database** property. A callback
+that fails adds `CALLBACK_FAILED` to `warnings`; the transcript is unaffected.
 
-Only one session may run per component instance: a second `start` fails with
-`session_active`. The reason is a single `4D.SystemWorker` per CLI process;
-concurrent sessions need one `Transcriber` each.
+Only one session may run per database, whichever instance started it: a second
+`start` fails with `session_active` until the first one ends.
 
 **Standard output of a child process is delivered when that process ends.**
 `4D.SystemWorker` publishes `.response` only after the CLI exits, so a live
@@ -158,7 +162,7 @@ than a generic transport failure. Process results retain `stdout`, `stderr` and
 | `process_error`, `process_terminated` | The process failed or vanished |
 | `cli_error` | Nonzero exit without a CLI error envelope |
 | `invalid_protocol` | Response is not a supported JSON envelope |
-| `session_active` | A session is already running in this instance |
+| `session_active` | A session is already running in this database |
 | `no_session` | `stop`/`cancel` with nothing to stop |
 | `stop_timeout` | The CLI did not end within 15 seconds |
 

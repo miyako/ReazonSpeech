@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import wave
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -303,6 +304,26 @@ class ModelTests(CLITestCase):
         self.assertIn("text", document["transcription"])
         self.assertGreater(document["audio"]["duration_ms"], 0)
         self.assertGreaterEqual(document["statistics"]["rtf"], 0)
+
+    def test_transcribe_keeps_every_sentence(self):
+        # The model returns a single utterance per decode: without splitting, only
+        # the first copy of a repeated recording survives, and still exits 0.
+        single = self.run_cli(["transcribe", "--model", str(self.model),
+                               "--input", str(self.wav), "--format", "text"])
+        ending = single.stdout.decode("utf-8").strip()[-5:]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "repeated.wav"
+            with wave.open(str(self.wav)) as source, wave.open(str(path), "wb") as target:
+                target.setparams(source.getparams())
+                target.writeframes(source.readframes(source.getnframes()) * 3)
+            result = self.run_cli(["transcribe", "--model", str(self.model),
+                                   "--input", str(path), "--format", "json"])
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        document = json.loads(result.stdout.decode("utf-8"))
+        self.assertEqual(document["transcription"]["text"].count(ending), 3)
+        self.assertGreaterEqual(len(document["segments"]), 3)
+        self.assertLessEqual(document["segments"][-1]["end_ms"],
+                             document["audio"]["duration_ms"])
 
     def test_serve_emits_protocol_events(self):
         result = self.run_cli(["serve", "--model", str(self.model), "--source", "file",

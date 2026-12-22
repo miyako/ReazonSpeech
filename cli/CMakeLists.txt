@@ -87,6 +87,8 @@ set(REAZONSPEECH_SOURCES
     src/common/sha256.cpp
     src/common/http.cpp
     src/audio/wav.cpp
+    src/audio/decode.cpp
+    src/audio/miniaudio.cpp
     src/audio/resampler.cpp
     src/audio/capture.cpp
     src/audio/permission.cpp
@@ -154,6 +156,8 @@ if(REAZONSPEECH_BUILD_TESTS)
       src/common/utils.cpp
       src/common/sha256.cpp
       src/audio/wav.cpp
+      src/audio/decode.cpp
+      src/audio/miniaudio.cpp
       src/audio/resampler.cpp
       src/model/manifest.cpp
       src/model/paths.cpp
@@ -165,13 +169,22 @@ if(REAZONSPEECH_BUILD_TESTS)
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/vendor"
     "${CMAKE_CURRENT_BINARY_DIR}/generated")
+  target_link_libraries(reazonspeech-cli-tests PRIVATE Threads::Threads)
   target_compile_features(reazonspeech-cli-tests PRIVATE cxx_std_17)
   target_compile_definitions(reazonspeech-cli-tests PRIVATE
     REAZONSPEECH_TEST_RESOURCES="${CMAKE_CURRENT_SOURCE_DIR}/../resources"
+    REAZONSPEECH_TEST_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets"
     REAZONSPEECH_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}")
   set_target_properties(reazonspeech-cli-tests PROPERTIES CXX_EXTENSIONS OFF)
   if(MSVC)
     target_compile_options(reazonspeech-cli-tests PRIVATE /utf-8)
+    target_link_libraries(reazonspeech-cli-tests PRIVATE ole32 winmm uuid)
+  elseif(APPLE)
+    target_link_libraries(reazonspeech-cli-tests PRIVATE
+      "-framework CoreFoundation"
+      "-framework CoreAudio"
+      "-framework AudioToolbox"
+      "-framework AudioUnit")
   endif()
   add_test(NAME unit COMMAND reazonspeech-cli-tests)
 endif()

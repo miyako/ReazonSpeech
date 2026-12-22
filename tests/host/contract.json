@@ -106,6 +106,110 @@
         "equals": "stopped"
       },
       {
+        "path": "/long/ok",
+        "equals": true
+      },
+      {
+        "path": "/long/copies",
+        "equals": 3
+      },
+      {
+        "path": "/long/segments",
+        "each": [
+          {
+            "path": "/text",
+            "matches": "\\S{5,}"
+          }
+        ]
+      },
+      {
+        "path": "/stop/started",
+        "equals": true
+      },
+      {
+        "path": "/stop/before",
+        "equals": true
+      },
+      {
+        "path": "/stop/second/error/code",
+        "equals": "session_active"
+      },
+      {
+        "path": "/stop/prompt",
+        "equals": true
+      },
+      {
+        "path": "/stop/running",
+        "equals": false
+      },
+      {
+        "path": "/stop/status/ok",
+        "equals": true
+      },
+      {
+        "path": "/stop/status/state",
+        "equals": "stopped"
+      },
+      {
+        "path": "/stop/status/reason",
+        "equals": "requested"
+      },
+      {
+        "path": "/stop/status/error",
+        "equals": null
+      },
+      {
+        "path": "/stop/status/finals",
+        "each": [
+          {
+            "path": "/text",
+            "matches": "\\S{1,}"
+          }
+        ]
+      },
+      {
+        "path": "/stop/allEvents",
+        "equals": true
+      },
+      {
+        "path": "/stop/firstEvent",
+        "equals": "ready"
+      },
+      {
+        "path": "/cancel/started",
+        "equals": true
+      },
+      {
+        "path": "/cancel/prompt",
+        "equals": true
+      },
+      {
+        "path": "/cancel/status/ok",
+        "equals": true
+      },
+      {
+        "path": "/cancel/status/running",
+        "equals": false
+      },
+      {
+        "path": "/cancel/status/reason",
+        "equals": "cancelled"
+      },
+      {
+        "path": "/cancel/status/warnings",
+        "equals": [
+          "CALLBACK_FAILED"
+        ]
+      },
+      {
+        "path": "/terminateRunning/terminated",
+        "equals": 1
+      },
+      {
+        "path": "/terminateRunning/remaining",
+        "equals": 0
+      },
+      {
         "path": "/missingAudio/ok",
         "equals": false
       },

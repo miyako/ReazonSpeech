@@ -5,6 +5,9 @@ var $folderPath; $modelId : Text
 var $request; $result; $report; $status; $models; $state; $case : Object
 var $tool : cs.ReazonSpeech.Transcriber
 var $installed : Boolean
+var $source; $long : Blob
+var $header; $size; $copy; $started : Integer
+var $recording : 4D.File
 var $requestFile; $statusFile; $speech : 4D.File
 var $assets : 4D.Folder
 var $renamedExecutable : 4D.File
@@ -129,6 +132,83 @@ If ($result.ok)
 		$report.success:=False
 	End if
 Else 
+	$report.success:=False
+End if
+HOST_Phase:="long recording"
+// Three copies of the sample make a recording with pauses. The model decodes a
+// single utterance, so a missing split loses the second and third copies.
+$source:=$speech.getContent()
+$header:=4096  // RIFF, fmt and FLLR chunks up to the first sample
+$size:=BLOB size($source)-$header
+SET BLOB SIZE($long; $header+(3*$size))
+COPY BLOB($source; $long; 0; 0; $header)
+For ($copy; 0; 2)
+	COPY BLOB($source; $long; $header; $header+($copy*$size); $size)
+End for
+$copy:=4
+LONGINT TO BLOB(BLOB size($long)-8; $long; PC byte ordering; $copy)
+$copy:=$header-4
+LONGINT TO BLOB(3*$size; $long; PC byte ordering; $copy)
+$recording:=$assets.file("speech-long.wav")
+$recording.setContent($long)
+$result:=$tool.transcribe($recording; Null)
+$report.long:=New object("ok"; $result.ok; "segments"; New collection; "copies"; 0)
+If ($result.ok)
+	$report.long.segments:=$result.value.segments
+	$report.long.text:=$result.value.text
+	// The closing words of the sentence, once per copy.
+	$name:=$report.cases[0].value.text
+	$name:=Substring($name; Length($name)-4)
+	$report.long.copies:=Split string($result.value.text; $name).length-1
+End if
+If ($report.long.copies#3)
+	$report.success:=False
+End if
+HOST_Phase:="stop a running session"
+// Paced in real time, the recording lasts 22 seconds. stop() arrives during the
+// second copy: it must end the process early and keep what was spoken.
+$report.stop:=New object
+$result:=$tool.start(New object("source"; "file"; "audio"; $recording; "realtime"; True; "callback"; "Stream_event"))
+$report.stop.started:=$result.ok
+DELAY PROCESS(Current process; 660)
+$report.stop.before:=$tool.status().running
+$report.stop.second:=cs.ReazonSpeech.Transcriber.new($target; "").start(New object("source"; "file"; "audio"; $recording))
+$started:=Tickcount
+$status:=$tool.stop()
+$report.stop.prompt:=((Tickcount-$started)<600)
+$report.stop.status:=$status
+$report.stop.running:=$tool.status().running
+$report.stop.callbacks:=New collection
+If (Storage.HOST_Events#Null)
+	$report.stop.callbacks:=Storage.HOST_Events.copy()
+End if
+$report.stop.firstEvent:=""
+If ($report.stop.callbacks.length>0)
+	$report.stop.firstEvent:=$report.stop.callbacks[0]
+End if
+// "empty" marks a call that received no event.
+$report.stop.allEvents:=(($report.stop.callbacks.length=$status.events.length) & ($report.stop.callbacks.indexOf("empty")<0))
+If (Not($status.ok) | Not($report.stop.prompt) | Not($report.stop.allEvents) | ($status.reason#"requested"))
+	$report.success:=False
+End if
+HOST_Phase:="cancel a running session"
+// The callback does not exist: the session must survive it with a warning.
+$report.cancel:=New object
+$result:=$tool.start(New object("source"; "file"; "audio"; $recording; "realtime"; True; "callback"; "Missing_callback"))
+$report.cancel.started:=$result.ok
+DELAY PROCESS(Current process; 180)
+$started:=Tickcount
+$status:=$tool.cancel()
+$report.cancel.prompt:=((Tickcount-$started)<600)
+$report.cancel.status:=$status
+If (Not($status.ok) | Not($report.cancel.prompt) | ($status.reason#"cancelled"))
+	$report.success:=False
+End if
+HOST_Phase:="terminate a running session"
+$result:=$tool.start(New object("source"; "file"; "audio"; $recording; "realtime"; True))
+DELAY PROCESS(Current process; 120)
+$report.terminateRunning:=cs.ReazonSpeech.Transcriber.new($target; "").terminate()
+If (Not($report.terminateRunning.ok) | ($report.terminateRunning.terminated#1) | ($report.terminateRunning.remaining#0))
 	$report.success:=False
 End if
 HOST_Phase:="negative feature cases"

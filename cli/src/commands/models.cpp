@@ -242,6 +242,15 @@ int download_model(const ArgParser& parser) {
   if (!install_entry(*entry, cache_root(), is_asset, options, report, failure)) {
     return report_failure(failure);
   }
+  if (!is_asset) {
+    // Transcription splits recordings with the voice activity model, so an
+    // installed speech model must not need the network again on first use.
+    std::string vad_model;
+    if (!resolve_vad_asset(true, vad_model, failure)) {
+      return report_failure(failure);
+    }
+    report["vad_asset"] = vad_model;
+  }
   report["protocol"] = kProtocolVersion;
   report["ok"] = true;
   print_json(report);

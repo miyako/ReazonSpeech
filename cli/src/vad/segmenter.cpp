@@ -12,10 +12,6 @@ namespace {
 
 namespace cxx = sherpa_onnx::cxx;
 
-// Silence added around a closed utterance before inference.
-constexpr int kLeadPadMs = 300;
-constexpr int kTailPadMs = 200;
-
 int64_t samples_for(int milliseconds, int sample_rate) {
   if (milliseconds <= 0) {
     return 0;
@@ -49,7 +45,11 @@ struct Segmenter::Impl {
   int64_t preroll_samples() const { return samples_for(config.pre_roll_ms, config.sample_rate); }
   int64_t postroll_samples() const { return samples_for(config.post_roll_ms, config.sample_rate); }
   int64_t min_silence_samples() const {
-    return samples_for(config.min_silence_ms, config.sample_rate);
+    const bool is_long = last_speech_end - utterance_start >=
+                         samples_for(config.long_utterance_ms, config.sample_rate);
+    return samples_for(is_long ? std::min(config.min_silence_ms, config.long_silence_ms)
+                               : config.min_silence_ms,
+                       config.sample_rate);
   }
   int64_t min_utterance_samples() const {
     return samples_for(config.min_utterance_ms, config.sample_rate);
@@ -72,9 +72,12 @@ struct Segmenter::Impl {
 
   void close_utterance(bool truncated, std::vector<SegmenterEvents>& events,
                        std::vector<Utterance>& utterances) {
-    const int64_t end =
-        truncated ? processed
-                  : std::min<int64_t>(processed, last_speech_end + postroll_samples());
+    // flush() advances `processed` past the recording by the padding of its last
+    // window; only samples that exist can be copied.
+    const int64_t available = history_start + static_cast<int64_t>(history.size());
+    const int64_t end = std::min<int64_t>(
+        available, truncated ? processed
+                             : std::min<int64_t>(processed, last_speech_end + postroll_samples()));
     const int64_t start = std::max<int64_t>(utterance_start, history_start);
     const int64_t length = end - start;
     Utterance utterance;
@@ -83,16 +86,9 @@ struct Segmenter::Impl {
     utterance.truncated = truncated;
     utterance.dropped = !(length >= min_utterance_samples() && length > 0);
     if (!utterance.dropped) {
-      // A transducer keeps only a short acoustic context; cuts that start right
-      // at a speech onset lose the first mora. Padding both ends with silence
-      // restores that context without changing the reported t0/t1.
-      const int64_t lead = samples_for(kLeadPadMs, config.sample_rate);
-      const int64_t tail = samples_for(kTailPadMs, config.sample_rate);
-      utterance.samples.assign(static_cast<size_t>(lead), 0.0f);
-      utterance.samples.insert(utterance.samples.end(),
-                               history.begin() + static_cast<std::ptrdiff_t>(start - history_start),
-                               history.begin() + static_cast<std::ptrdiff_t>(end - history_start));
-      utterance.samples.insert(utterance.samples.end(), static_cast<size_t>(tail), 0.0f);
+      utterance.samples.assign(
+          history.begin() + static_cast<std::ptrdiff_t>(start - history_start),
+          history.begin() + static_cast<std::ptrdiff_t>(end - history_start));
     }
     // Dropped utterances are still reported so the caller can keep utterance
     // identifiers aligned with the speech events it has already emitted.

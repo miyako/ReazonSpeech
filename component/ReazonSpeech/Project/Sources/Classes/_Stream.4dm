@@ -58,9 +58,10 @@ Function run()->$result : Object
 		End case 
 		If ($running)
 			// A bounded wait both yields to the child and refreshes exitCode;
-			// it is the only status 4D updates while the process runs.
-			DELAY PROCESS(Current process; 100)
-			$worker.wait(50)
+			// it is the only status 4D updates while the process runs. wait()
+			// takes seconds, and a pending stop is only seen between waits.
+			DELAY PROCESS(Current process; 6)
+			$worker.wait(0.1)
 			If ($worker.exitCode#Null)
 				$running:=False
 			End if
@@ -210,7 +211,11 @@ Function collect($worker : 4D.SystemWorker; $session : Object; $callback : Text)
 				If ($payload.protocol=1)
 					This.apply($payload; $session)
 					If ($callback#"")
-						EXECUTE METHOD($callback; $payload)
+						This.notify($callback; $payload; $session)
+						If ($session.callbackFailed=True)
+							// Report a broken callback once, not once per event.
+							$callback:=""
+						End if
 					End if
 				End if
 			End if
@@ -218,6 +223,28 @@ Function collect($worker : 4D.SystemWorker; $session : Object; $callback : Text)
 	End for each
 	This.save($session)
 	return New object("ok"; True)
+
+// Hands one protocol event to the host's callback method.
+//
+// The second parameter of EXECUTE METHOD receives the called method's result, so
+// the event must follow the "*" placeholder. A failing callback becomes a
+// session warning: the transcript is already complete and must survive it.
+Function notify($callback : Text; $event : Object; $session : Object)
+	var $previous : Text
+	var $errors : Collection
+	var CLI_LastErrors : Collection
+
+	$previous:=Method called on error(ek local)
+	CLI_LastErrors:=Null
+	ON ERR CALL("_CaptureError"; ek local)
+	EXECUTE METHOD($callback; *; $event)
+	ON ERR CALL($previous; ek local)
+	$errors:=CLI_LastErrors
+	CLI_LastErrors:=Null
+	If ($errors#Null)
+		$session.callbackFailed:=True
+		$session.warnings.push("CALLBACK_FAILED")
+	End if
 
 // Folds one event into the session snapshot the host reads through status().
 Function apply($event : Object; $session : Object)
@@ -239,8 +266,9 @@ Function apply($event : Object; $session : Object)
 		: ($event.kind="stopped")
 			$session.reason:=$event.reason
 			$session.utterances:=$event.utterances
+			// finish() sets finishedAt: a host waiting in stop() must not see
+			// the session end before every event and callback is processed.
 			$session.state:="stopped"
-			$session.finishedAt:=Timestamp
 		: ($event.kind="stats")
 			$session.stats:=New object("rtf"; $event.rtf; "audioSeconds"; $event.audioSeconds; "processedSeconds"; $event.processedSeconds; "utterances"; $event.utterances; "droppedSamples"; $event.droppedSamples; "queueMilliseconds"; $event.queueMilliseconds)
 		: ($event.kind="warning")

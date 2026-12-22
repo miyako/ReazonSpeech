@@ -94,8 +94,8 @@ Function start($options : Object)->$result : Object
 		return This._failure("invalid_argument"; "source must be \"mic\" or \"file\""; New object("source"; $source))
 	End if
 	If (This._runningSessions().length>0)
-		// One live session per component instance: a second start() would leak
-		// the first process and overwrite the snapshot the host is reading.
+		// One live session per database, whichever instance started it: status()
+		// and stop() address the most recent session.
 		return This._failure("session_active"; "Stop the current session before starting another"; New object("session"; This._runningSessions()[0]))
 	End if
 	$arguments:=New collection("serve"; "--source"; $source)
@@ -164,7 +164,7 @@ Function terminate()->$result : Object
 	End for each
 	$deadline:=Tickcount+300
 	While ((Tickcount<$deadline) & (This._runningSessions().length>0))
-		DELAY PROCESS(Current process; 50)
+		DELAY PROCESS(Current process; 10)
 	End while
 	$remaining:=This._runningSessions()
 	For each ($sessionId; $remaining)
@@ -366,12 +366,12 @@ Function _end($action : Text)->$result : Object
 	If (($sessionId="") | ($session=Null))
 		return This._failure("no_session"; "No streaming session is running")
 	End if
-	If ($session.finishedAt#Null)
+	If ($session.finishedAt=Null)
 		This._control($sessionId; $action)
 		// Tickcount is 1/60 s: 900 ticks bound the graceful stop at 15 seconds.
 		$deadline:=Tickcount+900
 		While ((Tickcount<$deadline) & (This._session($sessionId).finishedAt=Null))
-			DELAY PROCESS(Current process; 50)
+			DELAY PROCESS(Current process; 10)
 		End while
 		If (This._session($sessionId).finishedAt=Null)
 			$result:=This.status()

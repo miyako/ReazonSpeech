@@ -1013,7 +1013,7 @@ Only `error` is supported in v1.
 
 | Argument       | Type | Default |
 | -------------- | ---- | ------- |
-| `--timestamps` | Enum | `none`  |
+| `--timestamps` | Enum | `segments` |
 
 Allowed:
 

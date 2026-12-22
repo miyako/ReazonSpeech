@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "audio/capture.hpp"
-#include "audio/wav.hpp"
+#include "audio/decode.hpp"
 #include "common/errors.hpp"
 #include "engine/engine.hpp"
 #include "json.hpp"

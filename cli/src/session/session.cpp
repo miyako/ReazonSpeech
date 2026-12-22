@@ -75,8 +75,7 @@ bool Session::start(Failure& failure) {
 
 bool Session::open_audio(Failure& failure) {
   if (config_.source == "file") {
-    WavInfo info;
-    if (!read_wav_mono(config_.input_path, config_.sample_rate, file_audio_, info, failure)) {
+    if (!read_audio_mono(config_.input_path, config_.sample_rate, file_audio_, failure)) {
       return false;
     }
     file_offset_ = 0;

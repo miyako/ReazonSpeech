@@ -3,7 +3,7 @@
 
 #include "app/options.hpp"
 #include "app/output.hpp"
-#include "audio/wav.hpp"
+#include "audio/decode.hpp"
 #include "commands/commands.hpp"
 #include "common/logger.hpp"
 #include "common/utils.hpp"
@@ -86,13 +86,22 @@ int command_transcribe(const std::vector<std::string>& arguments) {
   }
 
   AudioBuffer audio;
-  WavInfo info;
-  if (!read_wav_mono(input, options.sample_rate, audio, info, failure)) {
+  if (!read_audio_mono(input, options.sample_rate, audio, failure)) {
     return report_failure(failure);
   }
   if (audio.samples.empty()) {
     return report_failure(fail(errors::kAudioReadFailed, "the input file contains no audio",
                                {{"path", input}}));
+  }
+
+  // The model decodes one utterance at a time: given a whole recording it
+  // returns the first sentence and drops the rest without an error. The audio
+  // is therefore always split, at pauses unless the caller turned that off.
+  const bool use_vad = options.strategy == "vad-utterance" ||
+                       (options.strategy == "auto" && options.vad_enabled);
+  std::string vad_model;
+  if (use_vad && !resolve_vad_asset(true, vad_model, failure)) {
+    return report_failure(failure);
   }
 
   EngineOptions engine_options;
@@ -107,15 +116,6 @@ int command_transcribe(const std::vector<std::string>& arguments) {
     return report_failure(failure);
   }
 
-  const bool use_segments =
-      options.timestamps == "segments" || options.strategy == "vad-utterance";
-  std::string vad_model;
-  if (use_segments) {
-    if (!resolve_vad_asset(true, vad_model, failure)) {
-      return report_failure(failure);
-    }
-  }
-
   TranscriptionDocument document;
   document.request_id = parser.get("request-id", uuid_v4());
   document.engine_version = engine->engine_version();
@@ -128,70 +128,79 @@ int command_transcribe(const std::vector<std::string>& arguments) {
 
   const int64_t started = monotonic_ms();
 
-  if (!use_segments) {
+  std::vector<std::string> parts;
+  const auto decode = [&](const float* samples, size_t count, int64_t start_ms, int64_t end_ms) {
     EngineResult result;
-    if (!engine->transcribe(audio.samples.data(), audio.samples.size(), audio.sample_rate, result,
-                            failure)) {
-      return report_failure(failure);
+    if (!engine->transcribe(samples, count, audio.sample_rate, result, failure)) {
+      return false;
     }
-    document.text = result.text;
     if (!result.language.empty()) {
       document.language = result.language;
     }
-    if (options.timestamps == "segments" && !result.segments.empty()) {
-      for (const auto& segment : result.segments) {
-        OutputSegment output;
-        output.start_ms = segment.start_ms;
-        output.end_ms = segment.end_ms;
-        output.text = segment.text;
-        document.segments.push_back(output);
-      }
+    if (!result.text.empty()) {
+      parts.push_back(result.text);
+      OutputSegment segment;
+      segment.start_ms = start_ms;
+      segment.end_ms = end_ms;
+      segment.text = result.text;
+      document.segments.push_back(segment);
     }
-  } else {
+    return true;
+  };
+
+  if (use_vad) {
     Segmenter segmenter;
     if (!segmenter.load(options.segmenter_config(vad_model), failure)) {
       return report_failure(failure);
     }
     std::vector<SegmenterEvents> events;
     std::vector<Utterance> utterances;
+    int64_t decoded = 0;
+    // Utterances are decoded as they close, so memory does not grow with the
+    // amount of speech in the recording.
+    const auto decode_closed = [&]() {
+      for (const auto& utterance : utterances) {
+        if (utterance.dropped || utterance.samples.empty()) {
+          continue;
+        }
+        if (!decode(utterance.samples.data(), utterance.samples.size(), utterance.start_ms,
+                    utterance.end_ms)) {
+          return false;
+        }
+        ++decoded;
+      }
+      events.clear();
+      utterances.clear();
+      return true;
+    };
     const size_t block = 1600;
     for (size_t offset = 0; offset < audio.samples.size(); offset += block) {
       const size_t count = std::min(block, audio.samples.size() - offset);
       segmenter.accept(audio.samples.data() + offset, count, events, utterances);
-    }
-    segmenter.flush(events, utterances);
-
-    std::vector<std::string> parts;
-    int64_t decoded = 0;
-    for (const auto& utterance : utterances) {
-      if (utterance.dropped || utterance.samples.empty()) {
-        continue;
-      }
-      EngineResult result;
-      if (!engine->transcribe(utterance.samples.data(), utterance.samples.size(),
-                              audio.sample_rate, result, failure)) {
+      if (!decode_closed()) {
         return report_failure(failure);
       }
-      ++decoded;
-      if (!result.language.empty()) {
-        document.language = result.language;
-      }
-      if (!result.text.empty()) {
-        parts.push_back(result.text);
-        OutputSegment segment;
-        segment.start_ms = utterance.start_ms;
-        segment.end_ms = utterance.end_ms;
-        segment.text = result.text;
-        document.segments.push_back(segment);
-      }
     }
-    document.text = join_transcript(parts, document.language);
+    segmenter.flush(events, utterances);
+    if (!decode_closed()) {
+      return report_failure(failure);
+    }
     if (decoded == 0) {
       log_warn("no speech segments were detected in the input audio");
     }
-    if (options.timestamps != "segments") {
-      document.segments.clear();
+  } else {
+    for (const auto& chunk :
+         fixed_chunks(audio.samples.size(), audio.sample_rate, options.max_utterance_ms)) {
+      if (!decode(audio.samples.data() + chunk.offset, chunk.count,
+                  static_cast<int64_t>(chunk.offset) * 1000 / audio.sample_rate,
+                  static_cast<int64_t>(chunk.offset + chunk.count) * 1000 / audio.sample_rate)) {
+        return report_failure(failure);
+      }
     }
+  }
+  document.text = join_transcript(parts, document.language);
+  if (options.timestamps != "segments") {
+    document.segments.clear();
   }
 
   document.processing_seconds = static_cast<double>(monotonic_ms() - started) / 1000.0;

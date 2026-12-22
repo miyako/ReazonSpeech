@@ -313,6 +313,27 @@
 			],
 			"Summary": ""
 		},
+		"notify()": {
+			"Syntax": "**.notify**( *callback* : Text; *event* : Object; *session* : Object )",
+			"Params": [
+				[
+					"callback",
+					"Text",
+					"->"
+				],
+				[
+					"event",
+					"Object",
+					"->"
+				],
+				[
+					"session",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
 		"finish()": {
 			"Syntax": "**.finish**( *state* : Text; *error* : Object )->result : Object",
 			"Params": [

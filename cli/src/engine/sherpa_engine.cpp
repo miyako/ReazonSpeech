@@ -3,6 +3,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "common/logger.hpp"
 #include "common/utils.hpp"
@@ -13,6 +14,11 @@ namespace rsn {
 namespace {
 
 namespace cxx = sherpa_onnx::cxx;
+
+// Silence placed around the audio of every decode. Without about a second of
+// it the model silently drops whole sentences: a clip of two sentences comes
+// back as one. The reported times are corrected for it.
+constexpr double kPadSeconds = 0.9;
 
 class SherpaEngine final : public SpeechEngine {
  public:
@@ -88,11 +94,17 @@ class SherpaEngine final : public SpeechEngine {
     }
     try {
       cxx::OfflineStream stream = recognizer_->CreateStream();
-      stream.AcceptWaveform(sample_rate, samples, static_cast<int32_t>(count));
+      const size_t pad = static_cast<size_t>(kPadSeconds * sample_rate);
+      std::vector<float> padded(count + 2 * pad, 0.0f);
+      std::copy(samples, samples + count, padded.begin() + static_cast<std::ptrdiff_t>(pad));
+      stream.AcceptWaveform(sample_rate, padded.data(), static_cast<int32_t>(padded.size()));
       recognizer_->Decode(&stream);
       cxx::OfflineRecognizerResult decoded = recognizer_->GetResult(&stream);
       result.text = trim(decoded.text);
       result.tokens = decoded.tokens;
+      for (float& timestamp : decoded.timestamps) {
+        timestamp = std::max(0.0f, timestamp - static_cast<float>(kPadSeconds));
+      }
       result.token_timestamps = decoded.timestamps;
       result.language = decoded.lang.empty() ? manifest_.language.default_language : decoded.lang;
       if (!decoded.timestamps.empty()) {

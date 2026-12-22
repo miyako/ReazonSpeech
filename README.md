@@ -35,11 +35,12 @@ End if
 | Windows | 10/11 x64 (Windows ARM64 is not supported) |
 | Disk | ~160 MB per installed model, in the user's model cache |
 | CPU | any; 4 threads are used by default, tuned with `threads` |
-| Memory | ~250 MB while a model is loaded |
+| Memory | ~500 MB while a model is loaded; about 600 MB for an 11-minute recording |
 
-Audio input is read by the CLI, so WAV, FLAC, OGG and MP3 at any sample rate
-work; 16 kHz mono is the fastest. Microphone capture needs the system
-permission described below.
+Audio input is read by the CLI: WAV, FLAC and MP3 at any sample rate, up to one
+hour per file; 16 kHz mono is the fastest. Other formats (Ogg, M4A/AAC) fail with
+`AUDIO_FORMAT_UNSUPPORTED`; convert them first. Microphone capture needs the
+system permission described below.
 
 ## Install
 
@@ -83,7 +84,7 @@ $result:=$tool.transcribe($audioFile; New object("language"; "ja"))
 If ($result.ok)
   var $text : Text
   $text:=$result.value.text
-  // $result.value.segments    -> per-utterance {t0, t1, text}
+  // $result.value.segments    -> per-utterance {start_ms, end_ms, text}
   // $result.value.statistics  -> {audio_seconds, processing_seconds, rtf}
   // $result.value.model       -> {id, architecture, language}
 Else
@@ -99,8 +100,14 @@ Options, all optional: `model`, `modelDir`, `language` (`ja` or `auto`),
 `threads`, `timeout` (seconds, default 300), `vad` (`silero` or `none`),
 `vad-threshold`, `partial-interval-ms`, `max-utterance-ms`.
 
-On an Apple M-series laptop a 7.5-second clip decodes in about 60 ms
-(`rtf` ≈ 0.008), so a one-hour file takes roughly 30 seconds.
+The model recognises one utterance at a time, so the CLI splits a recording at
+its pauses with the Silero voice activity model and joins the results. Fast
+speech without pauses can still lose words, and a sentence cut at a pause can
+repeat one. `vad:"none"` cuts every `max-utterance-ms` instead, even inside a
+word; use it only for a single short utterance.
+
+On an Apple M-series laptop an 11-minute recording takes about 10 seconds
+(`rtf` ≈ 0.013).
 
 ## Streaming session
 
@@ -114,7 +121,10 @@ $status:=$tool.status()    // {state, text, finals, events, warnings, stats, rea
 `start` returns immediately and runs the CLI in a 4D worker process, so your
 calling process keeps running. `source` is `"mic"` or `"file"` (`"file"` needs
 `audio` as a `4D.File`). With `callback` set, the named project method receives
-every protocol event.
+every protocol event as its one Object parameter, in order, once the session has
+ended. The method belongs to the host, so give it the **Shared by components and
+host database** property; a callback that fails adds `CALLBACK_FAILED` to
+`warnings` and does not affect the transcript.
 
 > **Read this before designing a live UI.** 4D publishes a child process's
 > standard output **when that process ends**, not while it runs. `status()`
@@ -124,8 +134,8 @@ every protocol event.
 > finished recording. This is a property of `4D.SystemWorker`, not of the
 > model, which does emit partial hypotheses as it listens.
 
-One session per `Transcriber` instance: a second `start` fails with
-`session_active`. Use one instance per concurrent session.
+One session per database, whichever instance started it: a second `start` fails
+with `session_active` until the first one ends.
 
 `stop()` finishes the buffered audio; `cancel()` throws it away. Both wait up to
 15 seconds for the process to exit. `terminate()` stops every session in the
@@ -152,7 +162,7 @@ apart:
 
 ```4d
 $report:=$tool.doctor().value
-// $report.microphone -> {available, granted, devices, message}
+// $report.microphone -> {status, detail, devices, requiresHostEntitlement}
 // $report.models     -> installation state per model
 ```
 
@@ -233,8 +243,8 @@ notices for the statically linked speech engine ship with the component in
 | --- | --- |
 | `MODEL_NOT_FOUND` | Model not installed: call `install()`, or `models download --id …` |
 | `missing_executable` | The zip was unpacked without `Resources/bin`, or the target is wrong for this machine |
-| Empty `text` for real speech | Wrong `language` (`auto` vs `ja`), silent input, or a file that is not audio; check `doctor()` |
-| `start` fails with `session_active` | Call `stop()`/`cancel()`, or use one instance per session |
+| Empty `text` for real speech | Wrong `language` (`auto` vs `ja`), silent input, or speech too quiet for the voice activity model (lower `vad-threshold`) |
+| `start` fails with `session_active` | Call `stop()`, `cancel()` or `terminate()` first |
 | Microphone never becomes `granted` | Add `NSMicrophoneUsageDescription`, then re-sign the host |
 | First transcription is slow | The model is loaded per process; a long file in one call amortises it |
 | A CLI process outlives the app | Call `terminate()` in `On Exit` |
