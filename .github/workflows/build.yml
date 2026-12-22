@@ -238,7 +238,7 @@ jobs:
       needs.windows_arm64_stage.result == 'success' &&
       ((needs.preflight.outputs.windows_signing == 'true' && needs.windows_arm64_sign.result == 'success') ||
       (needs.preflight.outputs.windows_signing == 'false' && needs.windows_arm64_sign.result == 'skipped'))
-    runs-on: windows-2022
+    runs-on: windows-11-arm
     permissions:
       contents: read
       actions: read

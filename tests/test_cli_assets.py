@@ -66,6 +66,23 @@ class WindowsImportTests(unittest.TestCase):
         self.assertTrue(report["ok"])
         self.assertEqual(report["machine"], "x64")
 
+    def test_universal_otool_headers_are_not_dependencies(self):
+        listing = """reazonspeech-cli (architecture x86_64):
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 2602.0.0)
+reazonspeech-cli (architecture arm64):
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 2602.0.0)
+"""
+        self.assertEqual(
+            verify_linkage.parse_otool(listing),
+            ["/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+             "/usr/lib/libSystem.B.dylib"])
+        with_header_only = "cli (architecture arm64):\n/opt/homebrew/lib/libomp.dylib (compatibility version 5.0.0, current version 5.0.0)\n"
+        offenders = [path for path in verify_linkage.parse_otool(with_header_only)
+                     if not verify_linkage.macos_allowed(path)]
+        self.assertEqual(offenders, ["/opt/homebrew/lib/libomp.dylib"])
+
     def test_redistributable_and_unknown_dlls_are_rejected(self):
         directory = tempfile.TemporaryDirectory(prefix=".cli-assets-test-")
         self.addCleanup(directory.cleanup)

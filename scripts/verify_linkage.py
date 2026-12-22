@@ -113,19 +113,32 @@ def configure_name(target):
     return "verify_linkage_" + target
 
 
+def parse_otool(listing):
+    """Return the dylib paths in `otool -L` output.
+
+    A universal binary repeats the file name as an `<path> (architecture
+    <arch>):` header before each slice's dependencies, and the header of the
+    second slice is a path-shaped line. Treating it as a dependency made an
+    assembled universal CLI look like it linked a non-system library.
+    """
+    dependencies = []
+    for line in listing.splitlines():
+        line = line.strip()
+        if not line or line.endswith(":") and "(architecture " in line:
+            continue
+        path = line.split(" (compatibility")[0].strip()
+        if path.endswith(":"):
+            continue
+        if path:
+            dependencies.append(path)
+    return sorted(set(dependencies))
+
+
 def macos_dependencies(binary):
     result = subprocess.run(["otool", "-L", str(binary)], capture_output=True, text=True)
     if result.returncode != 0:
         failure("otool -L failed: " + result.stderr.strip())
-    dependencies = []
-    for line in result.stdout.splitlines()[1:]:
-        line = line.strip()
-        if not line:
-            continue
-        path = line.split(" (compatibility")[0].strip()
-        if path:
-            dependencies.append(path)
-    return sorted(set(dependencies))
+    return parse_otool(result.stdout)
 
 
 def macos_allowed(path):

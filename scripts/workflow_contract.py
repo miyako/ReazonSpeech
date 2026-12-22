@@ -643,7 +643,8 @@ def validate(root=ROOT):
         for job_name, job in jobs["jobs"].items():
             if not (name == "ci" and job_name == "native") and "uses" not in job:
                 expected_runner = ("macos-15" if job_name in {"assembly", "compile"} else
-                                   "windows-2022" if job_name in WINDOWS_JOBS
+                                   "windows-11-arm" if job_name == "windows_arm64_verify"
+                                   else "windows-2022" if job_name in WINDOWS_JOBS
                                    else "ubuntu-24.04")
                 require(job.get("runs-on") == expected_runner, "unsupported runner for the canonical profile")
             for step in job.get("steps", []):
