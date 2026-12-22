@@ -147,8 +147,10 @@ repository; none of them surface a normal error message:
   hour and is then cancelled with `The job was not acquired by Runner of
   type hosted even after multiple attempts` (plus a macOS arm64 capacity
   notice) has no steps and no logs; it is runner capacity, not the code.
-  The arm64 label moves with observed capacity, not with a version
-  preference: in December 2026 the `macos-15` arm64 pool starved, the
+  `macos-14` is retired outright — its arm64 jobs cancel in seconds with
+  `The configuration 'macos-14-arm64-us-default' is not supported`, which is
+  a label error, not starvation. The arm64 label moves with observed
+  capacity, not with a version preference: in December 2026 the `macos-15` arm64 pool starved, the
   label moved to `macos-26`, and `macos-26` later cancelled both release
   and CI arm64 jobs after ~40 minutes in queue while `macos-15-intel`
   kept acquiring jobs, so the label returned to `macos-15`. Change it in
