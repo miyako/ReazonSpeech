@@ -17,7 +17,7 @@
 </tr>
 <tr>
 <td>Windows</td>
-<td>10 or 11, x64. The component does not support Windows on Arm; the <a href="cli/">command line tool</a> does.</td>
+<td>10 (version 1903 or later) or 11, x64. The component does not support Windows on Arm; the <a href="cli/">command line tool</a> does.</td>
 </tr>
 <tr>
 <td>Disk</td>
@@ -31,11 +31,19 @@
 </table>
 <h2 id="add-the-component">Add the component</h2>
 <ol>
-<li>Download <a href="https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/ReazonSpeech.zip">ReazonSpeech.zip</a> and unzip it.</li>
+<li>Download <a href="https://github.com/miyako/ReazonSpeech/releases/download/0.1.1/ReazonSpeech.zip">ReazonSpeech.zip</a> and unzip it.</li>
 <li>Create a folder named <code>Components</code> next to your project’s <code>Project</code> folder.</li>
 <li>Move <code>ReazonSpeech.4dbase</code> into it and reopen the project.</li>
 </ol>
-<p>If your version of 4D has the Dependency manager, you can add the GitHub repository <code>miyako/ReazonSpeech</code> with the tag <code>0.1.0</code> instead. The tag has no <code>v</code> in front.</p>
+<p>If your version of 4D has the Dependency manager, you can add the GitHub repository <code>miyako/ReazonSpeech</code> with the tag <code>0.1.1</code> instead. The tag has no <code>v</code> in front.</p>
+<h2 id="upgrade-from-010">Upgrade from 0.1.0</h2>
+<p>Close the project, replace <code>ReazonSpeech.4dbase</code> with the new one and reopen it. An installed model is kept. If the small file that detects speech is missing, the first transcription downloads it, so that one needs a network connection.</p>
+<ul>
+<li><code>transcribe()</code> now reads whole recordings. It used to return only the first sentence of a longer file.</li>
+<li>FLAC and MP3 files are accepted.</li>
+<li><code>stop()</code> and <code>cancel()</code> end a running session, and callbacks receive their event.</li>
+<li>On Windows, Japanese characters in file, folder and user names work.</li>
+</ul>
 <h2 id="choose-the-target">Choose the target</h2>
 <p>The constructor needs to know which bundled program to run. Put that choice in one method and call it everywhere:</p>
 <figure class="listing"><figcaption>Speech_Tool<button type="button" class="copy">Copy</button></figcaption><pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8; overflow-x: auto;" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#89DDFF;font-style:italic">#DECLARE</span><span style="color:#BABED8">()</span><span style="color:#89DDFF">-></span><span style="color:#BABED8">$tool : </span><span style="color:#FFCB6B">cs.ReazonSpeech.Transcriber</span></span>
@@ -62,9 +70,9 @@
 <p>The download comes from the internet and every file is checked against a fixed SHA-256 before use. It is stored here:</p>
 <ul>
 <li><strong>macOS:</strong> <code>~/Library/Application Support/ReazonSpeech/Models</code></li>
-<li><strong>Windows:</strong> <code>%APPDATA%\ReazonSpeech\Models</code></li>
+<li><strong>Windows:</strong> <code>%LOCALAPPDATA%\ReazonSpeech\Models</code></li>
 </ul>
 <p><code>install()</code> waits until the download ends, so call it from a worker if your app is showing a window.</p>
 <h2 id="check-an-installation">Check an installation</h2>
 <p><code>Speech_Tool.doctor()</code> reports the program version, installed models and processor details. If <code>value.models</code> is empty, the model has not been downloaded.</p>
-<p>Next, follow the <a href="../tutorial/">tutorial</a>.</p></article></div></main><footer class="band"><div class="in"><p>The component is MIT licensed. The ReazonSpeech K2 v2 model is by <a href="https://github.com/reazon-research/ReazonSpeech">Reazon Human Interaction Lab</a>, Apache-2.0, and is downloaded separately.</p><p><a href="https://github.com/miyako/ReazonSpeech/releases/tag/0.1.0">Release 0.1.0</a> · <a href="https://github.com/miyako/ReazonSpeech/issues">Report a problem</a></p></div></footer><script type="module">document.querySelectorAll(`.copy`).forEach(e=>e.addEventListener(`click`,async()=>{let t=e.closest(`.listing`)?.querySelector(`pre`)?.textContent??``;try{await navigator.clipboard.writeText(t),e.textContent=`Copied`}catch{e.textContent=`Copy failed`}setTimeout(()=>e.textContent=`Copy`,1500)}));</script></body></html>
+<p>Next, follow the <a href="../tutorial/">tutorial</a>.</p></article></div></main><footer class="band"><div class="in"><p>The component is MIT licensed. The ReazonSpeech K2 v2 model is by <a href="https://github.com/reazon-research/ReazonSpeech">Reazon Human Interaction Lab</a>, Apache-2.0, and is downloaded separately.</p><p><a href="https://github.com/miyako/ReazonSpeech/releases/tag/0.1.1">Release 0.1.1</a> · <a href="https://github.com/miyako/ReazonSpeech/issues">Report a problem</a></p></div></footer><script type="module">document.querySelectorAll(`.copy`).forEach(e=>e.addEventListener(`click`,async()=>{let t=e.closest(`.listing`)?.querySelector(`pre`)?.textContent??``;try{await navigator.clipboard.writeText(t),e.textContent=`Copied`}catch{e.textContent=`Copy failed`}setTimeout(()=>e.textContent=`Copy`,1500)}));</script></body></html>

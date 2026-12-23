@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>API reference | ReazonSpeech for 4D</title><meta name="description" content="Methods, options, results and error codes of cs.ReazonSpeech.Transcriber."><meta property="og:title" content="API reference | ReazonSpeech for 4D"><meta property="og:description" content="Methods, options, results and error codes of cs.ReazonSpeech.Transcriber."><link rel="canonical" href="https://miyako.github.io/ReazonSpeech/docs/api/"><link rel="icon" href="/ReazonSpeech/logo.svg"><link rel="stylesheet" href="/ReazonSpeech/_astro/Base.DxQDL6i-.css"></head><body><header class="top"><div class="nav"><nav aria-label="Main"><a href="/ReazonSpeech/"><img src="/ReazonSpeech/logo.svg" alt="">ReazonSpeech for 4D</a><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/" aria-current="page">Docs</a><a href="https://github.com/miyako/ReazonSpeech">GitHub</a></nav></div></header><main><div class="shell"><nav aria-label="Documentation"><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/">Install</a><a href="/ReazonSpeech/docs/api/" aria-current="page">API reference</a><a href="/ReazonSpeech/docs/cli/">Command line</a><a href="/ReazonSpeech/docs/limits/">Known limits</a></nav><article class="doc"><h1>API reference</h1><p>This page describes version 0.1.0 as it behaves in testing. Where a method does not yet work as intended, it says so.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>API reference | ReazonSpeech for 4D</title><meta name="description" content="Methods, options, results and error codes of cs.ReazonSpeech.Transcriber."><meta property="og:title" content="API reference | ReazonSpeech for 4D"><meta property="og:description" content="Methods, options, results and error codes of cs.ReazonSpeech.Transcriber."><link rel="canonical" href="https://miyako.github.io/ReazonSpeech/docs/api/"><link rel="icon" href="/ReazonSpeech/logo.svg"><link rel="stylesheet" href="/ReazonSpeech/_astro/Base.DxQDL6i-.css"></head><body><header class="top"><div class="nav"><nav aria-label="Main"><a href="/ReazonSpeech/"><img src="/ReazonSpeech/logo.svg" alt="">ReazonSpeech for 4D</a><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/" aria-current="page">Docs</a><a href="https://github.com/miyako/ReazonSpeech">GitHub</a></nav></div></header><main><div class="shell"><nav aria-label="Documentation"><a href="/ReazonSpeech/tutorial/">Tutorial</a><a href="/ReazonSpeech/docs/">Install</a><a href="/ReazonSpeech/docs/api/" aria-current="page">API reference</a><a href="/ReazonSpeech/docs/cli/">Command line</a><a href="/ReazonSpeech/docs/limits/">Known limits</a></nav><article class="doc"><h1>API reference</h1><p>This page describes version 0.1.1.</p>
 <h2 id="create-a-transcriber">Create a transcriber</h2>
 <pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#BABED8">$tool</span><span style="color:#89DDFF">:=</span><span style="color:#FFCB6B">cs.ReazonSpeech.Transcriber.new</span><span style="color:#BABED8">($target; $model)</span></span></code></pre>
 <ul>
@@ -7,49 +7,39 @@
 </ul>
 <h2 id="results">Results</h2>
 <p>Every method returns an object. Check <code>ok</code> first. On failure, <code>error</code> holds <code>code</code>, <code>message</code> and sometimes <code>details</code>.</p>
-<h2 id="read-a-recording-start-and-status">Read a recording: start and status</h2>
-<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#BABED8">$result</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.start</span><span style="color:#BABED8">(New object(</span><span style="color:#C3E88D">&quot;source&quot;</span><span style="color:#BABED8">; </span><span style="color:#C3E88D">&quot;file&quot;</span><span style="color:#BABED8">; </span><span style="color:#C3E88D">&quot;audio&quot;</span><span style="color:#BABED8">; $file))</span></span>
-<span class="line"><span style="color:#BABED8">$status</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.status</span><span style="color:#BABED8">()</span></span></code></pre>
-<p><code>start()</code> returns at once and the work continues in a 4D worker. Call <code>status()</code> until <code>running</code> is false. The text arrives all together when the session ends.</p>
+<h2 id="read-a-recording-transcribe">Read a recording: transcribe</h2>
+<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#BABED8">$result</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.transcribe</span><span style="color:#BABED8">($file; New object(</span><span style="color:#C3E88D">&quot;language&quot;</span><span style="color:#BABED8">; </span><span style="color:#C3E88D">&quot;ja&quot;</span><span style="color:#BABED8">))</span></span></code></pre>
+<p>Reads a WAV, FLAC or MP3 file of up to one hour and waits for the answer. <code>$file</code> must be a <code>4D.File</code>.</p>
 <table>
 <thead>
 <tr>
-<th><code>status()</code> property</th>
+<th><code>value</code> property</th>
 <th>Contents</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>state</code></td>
-<td><code>starting</code>, <code>running</code>, <code>stopped</code>, <code>cancelled</code> or <code>failed</code>; <code>idle</code> when nothing has run</td>
-</tr>
-<tr>
-<td><code>running</code></td>
-<td>True until the session ends</td>
-</tr>
-<tr>
 <td><code>text</code></td>
-<td>All utterances joined together</td>
+<td>The whole text. Empty for a silent recording, which is not an error.</td>
 </tr>
 <tr>
-<td><code>finals</code></td>
-<td>One object per utterance: <code>id</code>, <code>text</code>, <code>t0</code>, <code>t1</code>, <code>durationMs</code>, <code>language</code>. Times are in milliseconds.</td>
+<td><code>segments</code></td>
+<td>One object per stretch of speech: <code>id</code>, <code>text</code>, <code>start_ms</code>, <code>end_ms</code>. <code>speaker_id</code> is always null.</td>
 </tr>
 <tr>
-<td><code>stats</code></td>
-<td><code>audioSeconds</code>, <code>processedSeconds</code>, <code>rtf</code> and more</td>
+<td><code>language</code>, <code>model</code>, <code>audio</code></td>
+<td>What was used and what was read</td>
 </tr>
 <tr>
-<td><code>error</code></td>
-<td>Set when <code>state</code> is <code>failed</code></td>
+<td><code>statistics</code></td>
+<td><code>audio_seconds</code>, <code>processing_seconds</code>, <code>rtf</code></td>
+</tr>
+<tr>
+<td><code>requestId</code></td>
+<td>Identifies this call</td>
 </tr>
 </tbody>
 </table>
-<p><code>status()</code> describes the most recent session in the database, whichever instance started it.</p>
-<h2 id="read-one-sentence-transcribe">Read one sentence: transcribe</h2>
-<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#BABED8">$result</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.transcribe</span><span style="color:#BABED8">($file; New object(</span><span style="color:#C3E88D">&quot;language&quot;</span><span style="color:#BABED8">; </span><span style="color:#C3E88D">&quot;ja&quot;</span><span style="color:#BABED8">))</span></span></code></pre>
-<p>Waits for the answer and returns it in <code>value.text</code>. <code>value</code> also holds <code>language</code>, <code>model</code>, <code>audio</code>, <code>statistics</code> and <code>requestId</code>.</p>
-<div class="note"><p><strong>Use this for a single short utterance only.</strong> In our tests with a repeated sentence, it returned the first sentence and dropped the rest without an error. Use a file session for anything longer.</p></div>
 <h2 id="options">Options</h2>
 <p>These apply to both <code>start()</code> and <code>transcribe()</code>. All are optional. Names with hyphens need the <code>New object(&quot;name&quot;; value)</code> form.</p>
 <table>
@@ -66,7 +56,7 @@
 </tr>
 <tr>
 <td><code>threads</code></td>
-<td>Number of processor threads. Sessions used 4 by default in our tests.</td>
+<td>Number of processor threads. The default is 4.</td>
 </tr>
 <tr>
 <td><code>timeout</code></td>
@@ -74,7 +64,7 @@
 </tr>
 <tr>
 <td><code>vad</code></td>
-<td><code>&quot;silero&quot;</code> or <code>&quot;none&quot;</code>: how speech is separated from silence</td>
+<td><code>&quot;silero&quot;</code> splits at pauses. <code>&quot;none&quot;</code> cuts at a fixed length, even inside a word, so use it only for one short sentence.</td>
 </tr>
 <tr>
 <td><code>vad-threshold</code></td>
@@ -90,11 +80,114 @@
 </tr>
 </tbody>
 </table>
-<p><code>start()</code> also takes <code>realtime</code>. When true, the file is read at playback speed.</p>
-<h2 id="end-sessions-terminate">End sessions: terminate</h2>
-<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.terminate</span><span style="color:#BABED8">()</span></span></code></pre>
-<p>Ends every session in the database and discards text that is not finished. Any instance can call it, so it belongs in <code>On Exit</code>. It may take about five seconds.</p>
-<p><code>stop()</code> and <code>cancel()</code> exist but <a href="../limits/">do not end a running session</a> in 0.1.0.</p>
+<h2 id="sessions-start-status-stop">Sessions: start, status, stop</h2>
+<p>A session runs in its own 4D worker, so your process carries on. Use one to listen to the microphone. For a recording, <code>transcribe()</code> is simpler.</p>
+<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#BABED8">$result</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.start</span><span style="color:#BABED8">(New object(</span><span style="color:#C3E88D">&quot;source&quot;</span><span style="color:#BABED8">; </span><span style="color:#C3E88D">&quot;mic&quot;</span><span style="color:#BABED8">))</span></span>
+<span class="line"><span style="color:#464B5D;font-style:italic">// ... later</span></span>
+<span class="line"><span style="color:#BABED8">$status</span><span style="color:#89DDFF">:=</span><span style="color:#BABED8">$tool</span><span style="color:#82AAFF">.stop</span><span style="color:#BABED8">()</span></span></code></pre>
+<table>
+<thead>
+<tr>
+<th><code>start()</code> option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td><code>&quot;mic&quot;</code> (default) or <code>&quot;file&quot;</code></td>
+</tr>
+<tr>
+<td><code>audio</code></td>
+<td>The <code>4D.File</code> to read when <code>source</code> is <code>&quot;file&quot;</code></td>
+</tr>
+<tr>
+<td><code>realtime</code></td>
+<td>True reads a file at playback speed</td>
+</tr>
+<tr>
+<td><code>callback</code></td>
+<td>Name of a project method that receives each event</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The text arrives when the session ends, not while it runs.</strong> This comes from how 4D reads another program’s output.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status()</code></td>
+<td>Returns the most recent session in the database, whichever instance started it</td>
+</tr>
+<tr>
+<td><code>stop()</code></td>
+<td>Finishes the audio heard so far, then ends the session and returns its status</td>
+</tr>
+<tr>
+<td><code>cancel()</code></td>
+<td>Ends the session and discards audio not yet read. Text already recognized is kept.</td>
+</tr>
+<tr>
+<td><code>terminate()</code></td>
+<td>Ends every session in the database and forgets the last one. Any instance can call it, so it belongs in <code>On Exit</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>stop()</code> and <code>cancel()</code> wait up to 15 seconds. <code>terminate()</code> waits up to five.</p>
+<table>
+<thead>
+<tr>
+<th><code>status()</code> property</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>state</code></td>
+<td><code>starting</code>, <code>running</code>, <code>stopped</code> or <code>failed</code>; <code>idle</code> when nothing has run</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>True until the session ends</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>Why it ended, for example <code>cancelled</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>All utterances joined together</td>
+</tr>
+<tr>
+<td><code>finals</code></td>
+<td>One object per utterance: <code>id</code>, <code>text</code>, <code>t0</code>, <code>t1</code>, <code>durationMs</code>, <code>language</code>. Times are in milliseconds.</td>
+</tr>
+<tr>
+<td><code>events</code>, <code>warnings</code></td>
+<td>Everything the program reported, and any problems that did not stop it</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td><code>audioSeconds</code>, <code>processedSeconds</code>, <code>rtf</code> and more</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>Set when <code>state</code> is <code>failed</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="callbacks">Callbacks</h3>
+<p>The method named in <code>callback</code> receives each event as one Object, in order, after the session ends. Give it the <strong>Shared by components and host database</strong> property:</p>
+<pre class="astro-code material-theme-ocean" style="background-color:#0F111A;color:#babed8;overflow-x:auto" tabindex="0" data-language="4d"><code><span class="line"><span style="color:#89DDFF;font-style:italic">#DECLARE</span><span style="color:#BABED8">($event : </span><span style="color:#FFCB6B">Object</span><span style="color:#BABED8">)</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">If</span><span style="color:#BABED8"> ($event.kind=</span><span style="color:#C3E88D">&quot;final&quot;</span><span style="color:#BABED8">)</span></span>
+<span class="line"><span style="color:#464B5D;font-style:italic">	// $event.text holds one recognized utterance</span></span>
+<span class="line"><span style="color:#89DDFF;font-style:italic">End if</span></span></code></pre>
+<p>If it fails, <code>warnings</code> contains <code>CALLBACK_FAILED</code> and the text is not affected.</p>
 <h2 id="models-and-diagnostics">Models and diagnostics</h2>
 <table>
 <thead>
@@ -137,7 +230,7 @@
 </tr>
 <tr>
 <td><code>AUDIO_FORMAT_UNSUPPORTED</code></td>
-<td>Convert the file to WAV</td>
+<td>Convert the file to WAV, FLAC or MP3</td>
 </tr>
 <tr>
 <td><code>UNSUPPORTED_LANGUAGE</code></td>
@@ -150,6 +243,14 @@
 <tr>
 <td><code>session_active</code></td>
 <td>Another session is running in this database. Wait for it or call <code>terminate()</code>.</td>
+</tr>
+<tr>
+<td><code>no_session</code></td>
+<td><code>stop()</code> or <code>cancel()</code> was called before any session was started</td>
+</tr>
+<tr>
+<td><code>stop_timeout</code></td>
+<td>The session did not end within 15 seconds. Call <code>terminate()</code>.</td>
 </tr>
 <tr>
 <td><code>cli_error</code></td>
@@ -172,4 +273,4 @@
 <td>The program’s answer could not be read</td>
 </tr>
 </tbody>
-</table></article></div></main><footer class="band"><div class="in"><p>The component is MIT licensed. The ReazonSpeech K2 v2 model is by <a href="https://github.com/reazon-research/ReazonSpeech">Reazon Human Interaction Lab</a>, Apache-2.0, and is downloaded separately.</p><p><a href="https://github.com/miyako/ReazonSpeech/releases/tag/0.1.0">Release 0.1.0</a> · <a href="https://github.com/miyako/ReazonSpeech/issues">Report a problem</a></p></div></footer><script type="module">document.querySelectorAll(`.copy`).forEach(e=>e.addEventListener(`click`,async()=>{let t=e.closest(`.listing`)?.querySelector(`pre`)?.textContent??``;try{await navigator.clipboard.writeText(t),e.textContent=`Copied`}catch{e.textContent=`Copy failed`}setTimeout(()=>e.textContent=`Copy`,1500)}));</script></body></html>
+</table></article></div></main><footer class="band"><div class="in"><p>The component is MIT licensed. The ReazonSpeech K2 v2 model is by <a href="https://github.com/reazon-research/ReazonSpeech">Reazon Human Interaction Lab</a>, Apache-2.0, and is downloaded separately.</p><p><a href="https://github.com/miyako/ReazonSpeech/releases/tag/0.1.1">Release 0.1.1</a> · <a href="https://github.com/miyako/ReazonSpeech/issues">Report a problem</a></p></div></footer><script type="module">document.querySelectorAll(`.copy`).forEach(e=>e.addEventListener(`click`,async()=>{let t=e.closest(`.listing`)?.querySelector(`pre`)?.textContent??``;try{await navigator.clipboard.writeText(t),e.textContent=`Copied`}catch{e.textContent=`Copy failed`}setTimeout(()=>e.textContent=`Copy`,1500)}));</script></body></html>
