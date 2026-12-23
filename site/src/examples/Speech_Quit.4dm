@@ -1,1 +1,0 @@
-Speech_Tool.terminate()

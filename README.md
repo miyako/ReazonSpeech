@@ -44,7 +44,7 @@ system permission described below.
 
 ## Install
 
-1. Add the component with 4D's **Dependency manager** (tag `0.1.0`), or unzip
+1. Add the component with 4D's **Dependency manager** (tag `0.1.1`), or unzip
    `ReazonSpeech.zip` into your project's `Components/` folder. The component
    folder must be named `ReazonSpeech.4dbase`.
 2. Install the model once per machine:
@@ -59,7 +59,7 @@ End if
 
 `install` downloads the pinned model into
 `~/Library/Application Support/ReazonSpeech/Models` (macOS) or
-`%APPDATA%\ReazonSpeech\Models` (Windows) and verifies every SHA256 before the
+`%LOCALAPPDATA%\ReazonSpeech\Models` (Windows) and verifies every SHA256 before the
 model becomes usable. Ship the call in your setup code, or pre-seed the folder
 with a deployment tool; a model that is missing at runtime fails with
 `MODEL_NOT_FOUND` and a hint that names the exact command to run.

@@ -4,7 +4,7 @@ import Wave from '../components/Wave.astro';
 import Listing from '../components/Listing.astro';
 import read from '../examples/Speech_Read.4dm?raw';
 const b = import.meta.env.BASE_URL;
-const dl = 'https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/';
+const dl = 'https://github.com/miyako/ReazonSpeech/releases/download/0.1.1/';
 const files = [
   ['ReazonSpeech.zip', '4D component for macOS and Windows x64', '31 MB'],
   ['reazon-cli-macos-universal.zip', 'Command line, macOS, Intel and Apple silicon', '23 MB'],
@@ -15,23 +15,23 @@ const files = [
 <Base title="ReazonSpeech for 4D" description="A 4D component that turns Japanese speech into text on the user's own computer, with no server or cloud account.">
   <section class="hero band" slot="hero"><div class="in">
     <h1>Japanese speech to text, inside your 4D app</h1>
-    <p>Add one component, hand it a WAV file, and get text back with timings. It runs on the user's own computer, so recordings never leave it.</p>
+    <p>Add one component, hand it a recording, and get text back with timings. It runs on the user's own computer, so recordings never leave it.</p>
     <Wave />
     <p class="said" lang="ja">気象庁は雪や路面の凍結による交通への影響に警戒するよう呼びかけています</p>
-    <p class="cap">A real 7.5-second clip and the text version 0.1.0 returned for it.</p>
-    <div class="go"><a href={b + 'tutorial/'}>Start the tutorial</a><a href={dl + 'ReazonSpeech.zip'}>Download 0.1.0</a></div>
+    <p class="cap">A real 7.5-second clip and the text version 0.1.1 returned for it.</p>
+    <div class="go"><a href={b + 'tutorial/'}>Start the tutorial</a><a href={dl + 'ReazonSpeech.zip'}>Download 0.1.1</a></div>
   </div></section>
 
   <section class="band"><div class="in nums">
-    <div><strong>6 seconds</strong><p>to read 11 minutes of audio on an Apple silicon Mac. The test file was the clip above, repeated 80 times.</p></div>
-    <div><strong>80 of 80</strong><p>sentences returned from that file, each with its start and end time.</p></div>
+    <div><strong>8 seconds</strong><p>to read 11 minutes of audio on an Apple silicon Mac. The test file was the clip above, repeated 80 times.</p></div>
+    <div><strong>1 hour</strong><p>of WAV, FLAC or MP3 audio per file, at any sample rate. Text comes back in timed segments.</p></div>
     <div><strong>160 MB</strong><p>model, downloaded once. After that it works without a network connection.</p></div>
   </div></section>
 
   <section class="band field"><div class="in two">
     <div>
       <h2>One method reads a recording</h2>
-      <p>Start a file session and wait for it to finish. <code>finals</code> then holds one entry per utterance, with its text and its times in milliseconds.</p>
+      <p><code>transcribe()</code> takes a file and returns its text. <code>value.segments</code> holds one entry per stretch of speech, with its text and its times in milliseconds.</p>
       <p>The component runs a bundled program as a separate process. There is no plug-in to install, no port to open and no account to create.</p>
       <p>The <a href={b + 'tutorial/'}>tutorial</a> builds on this method to transcribe a whole folder, write subtitles and keep a form responsive.</p>
     </div>
@@ -51,11 +51,12 @@ const files = [
   </div></section>
 
   <section class="band field"><div class="in two">
-    <div><h2>Know before you start</h2><p>This is a first release. It handles recorded Japanese WAV files well, and live microphone use is not ready.</p></div>
+    <div><h2>Know before you start</h2><p>It is built for recorded Japanese speech. Try it on your own recordings before you rely on it.</p></div>
     <ul>
-      <li>Input must be WAV. Convert MP3, FLAC or M4A first.</li>
+      <li>Input can be WAV, FLAC or MP3. Convert M4A first.</li>
       <li>The model understands Japanese only.</li>
-      <li>One session runs at a time in each database.</li>
+      <li>Long sentences may be split at a pause, and a word can then appear twice.</li>
+      <li>Microphone sessions deliver their text only after they stop, and have not been tested with live speech.</li>
       <li>It has been tested inside 4D on Apple silicon. It has not yet been run inside 4D on Windows or Intel Macs.</li>
       <li><a href={b + 'docs/limits/'}>All known limits and workarounds</a></li>
     </ul>

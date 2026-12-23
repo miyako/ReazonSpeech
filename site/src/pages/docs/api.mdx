@@ -3,7 +3,7 @@ layout: ../../layouts/Doc.astro
 title: API reference
 description: Methods, options, results and error codes of cs.ReazonSpeech.Transcriber.
 ---
-This page describes version 0.1.0 as it behaves in testing. Where a method does not yet work as intended, it says so.
+This page describes version 0.1.1.
 
 ## Create a transcriber
 
@@ -18,39 +18,21 @@ $tool:=cs.ReazonSpeech.Transcriber.new($target; $model)
 
 Every method returns an object. Check `ok` first. On failure, `error` holds `code`, `message` and sometimes `details`.
 
-## Read a recording: start and status
-
-```4d
-$result:=$tool.start(New object("source"; "file"; "audio"; $file))
-$status:=$tool.status()
-```
-
-`start()` returns at once and the work continues in a 4D worker. Call `status()` until `running` is false. The text arrives all together when the session ends.
-
-| `status()` property | Contents |
-| --- | --- |
-| `state` | `starting`, `running`, `stopped`, `cancelled` or `failed`; `idle` when nothing has run |
-| `running` | True until the session ends |
-| `text` | All utterances joined together |
-| `finals` | One object per utterance: `id`, `text`, `t0`, `t1`, `durationMs`, `language`. Times are in milliseconds. |
-| `stats` | `audioSeconds`, `processedSeconds`, `rtf` and more |
-| `error` | Set when `state` is `failed` |
-
-`status()` describes the most recent session in the database, whichever instance started it.
-
-## Read one sentence: transcribe
+## Read a recording: transcribe
 
 ```4d
 $result:=$tool.transcribe($file; New object("language"; "ja"))
 ```
 
-Waits for the answer and returns it in `value.text`. `value` also holds `language`, `model`, `audio`, `statistics` and `requestId`.
+Reads a WAV, FLAC or MP3 file of up to one hour and waits for the answer. `$file` must be a `4D.File`.
 
-<div class="note">
-
-**Use this for a single short utterance only.** In our tests with a repeated sentence, it returned the first sentence and dropped the rest without an error. Use a file session for anything longer.
-
-</div>
+| `value` property | Contents |
+| --- | --- |
+| `text` | The whole text. Empty for a silent recording, which is not an error. |
+| `segments` | One object per stretch of speech: `id`, `text`, `start_ms`, `end_ms`. `speaker_id` is always null. |
+| `language`, `model`, `audio` | What was used and what was read |
+| `statistics` | `audio_seconds`, `processing_seconds`, `rtf` |
+| `requestId` | Identifies this call |
 
 ## Options
 
@@ -59,24 +41,64 @@ These apply to both `start()` and `transcribe()`. All are optional. Names with h
 | Option | Meaning |
 | --- | --- |
 | `language` | `"ja"` or `"auto"` |
-| `threads` | Number of processor threads. Sessions used 4 by default in our tests. |
+| `threads` | Number of processor threads. The default is 4. |
 | `timeout` | Seconds before the process is stopped. Default 300 for `transcribe()`, one day for `start()`. |
-| `vad` | `"silero"` or `"none"`: how speech is separated from silence |
+| `vad` | `"silero"` splits at pauses. `"none"` cuts at a fixed length, even inside a word, so use it only for one short sentence. |
 | `vad-threshold` | Speech detection threshold, 0.0 to 1.0 |
 | `max-utterance-ms` | Longest utterance before it is split |
 | `modelDir` | Path of a model folder to use instead of the installed one |
 
-`start()` also takes `realtime`. When true, the file is read at playback speed.
+## Sessions: start, status, stop
 
-## End sessions: terminate
+A session runs in its own 4D worker, so your process carries on. Use one to listen to the microphone. For a recording, `transcribe()` is simpler.
 
 ```4d
-$tool.terminate()
+$result:=$tool.start(New object("source"; "mic"))
+// ... later
+$status:=$tool.stop()
 ```
 
-Ends every session in the database and discards text that is not finished. Any instance can call it, so it belongs in `On Exit`. It may take about five seconds.
+| `start()` option | Meaning |
+| --- | --- |
+| `source` | `"mic"` (default) or `"file"` |
+| `audio` | The `4D.File` to read when `source` is `"file"` |
+| `realtime` | True reads a file at playback speed |
+| `callback` | Name of a project method that receives each event |
 
-`stop()` and `cancel()` exist but [do not end a running session](../limits/) in 0.1.0.
+**The text arrives when the session ends, not while it runs.** This comes from how 4D reads another program's output.
+
+| Method | What it does |
+| --- | --- |
+| `status()` | Returns the most recent session in the database, whichever instance started it |
+| `stop()` | Finishes the audio heard so far, then ends the session and returns its status |
+| `cancel()` | Ends the session and discards audio not yet read. Text already recognized is kept. |
+| `terminate()` | Ends every session in the database and forgets the last one. Any instance can call it, so it belongs in `On Exit`. |
+
+`stop()` and `cancel()` wait up to 15 seconds. `terminate()` waits up to five.
+
+| `status()` property | Contents |
+| --- | --- |
+| `state` | `starting`, `running`, `stopped` or `failed`; `idle` when nothing has run |
+| `running` | True until the session ends |
+| `reason` | Why it ended, for example `cancelled` |
+| `text` | All utterances joined together |
+| `finals` | One object per utterance: `id`, `text`, `t0`, `t1`, `durationMs`, `language`. Times are in milliseconds. |
+| `events`, `warnings` | Everything the program reported, and any problems that did not stop it |
+| `stats` | `audioSeconds`, `processedSeconds`, `rtf` and more |
+| `error` | Set when `state` is `failed` |
+
+### Callbacks
+
+The method named in `callback` receives each event as one Object, in order, after the session ends. Give it the **Shared by components and host database** property:
+
+```4d
+#DECLARE($event : Object)
+If ($event.kind="final")
+	// $event.text holds one recognized utterance
+End if
+```
+
+If it fails, `warnings` contains `CALLBACK_FAILED` and the text is not affected.
 
 ## Models and diagnostics
 
@@ -92,10 +114,12 @@ Ends every session in the database and discards text that is not finished. Any i
 | --- | --- |
 | `invalid_argument` | Pass a `4D.File` object, not a path, and check the option names |
 | `audio_not_found` | The file does not exist |
-| `AUDIO_FORMAT_UNSUPPORTED` | Convert the file to WAV |
+| `AUDIO_FORMAT_UNSUPPORTED` | Convert the file to WAV, FLAC or MP3 |
 | `UNSUPPORTED_LANGUAGE` | Use `ja` or `auto` |
 | `MODEL_NOT_FOUND` | Run `install()` first |
 | `session_active` | Another session is running in this database. Wait for it or call `terminate()`. |
+| `no_session` | `stop()` or `cancel()` was called before any session was started |
+| `stop_timeout` | The session did not end within 15 seconds. Call `terminate()`. |
 | `cli_error` | The program stopped with an error. For a file session this is often an unreadable audio file. |
 | `missing_executable` | The component is incomplete. Install it again. |
 | `unsupported_architecture`, `unsupported_platform` | The target does not match this computer |

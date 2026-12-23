@@ -13,17 +13,26 @@ import setup from '../../examples/Speech_Setup.4dm?raw';
 | --- | --- |
 | 4D | 20.7 or later, project mode |
 | macOS | 12 or later, Intel or Apple silicon |
-| Windows | 10 or 11, x64. The component does not support Windows on Arm; the [command line tool](cli/) does. |
+| Windows | 10 (version 1903 or later) or 11, x64. The component does not support Windows on Arm; the [command line tool](cli/) does. |
 | Disk | About 160 MB for the model |
 | Memory | Allow about 600 MB while audio is being read |
 
 ## Add the component
 
-1. Download [ReazonSpeech.zip](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/ReazonSpeech.zip) and unzip it.
+1. Download [ReazonSpeech.zip](https://github.com/miyako/ReazonSpeech/releases/download/0.1.1/ReazonSpeech.zip) and unzip it.
 2. Create a folder named `Components` next to your project's `Project` folder.
 3. Move `ReazonSpeech.4dbase` into it and reopen the project.
 
-If your version of 4D has the Dependency manager, you can add the GitHub repository `miyako/ReazonSpeech` with the tag `0.1.0` instead. The tag has no `v` in front.
+If your version of 4D has the Dependency manager, you can add the GitHub repository `miyako/ReazonSpeech` with the tag `0.1.1` instead. The tag has no `v` in front.
+
+## Upgrade from 0.1.0
+
+Close the project, replace `ReazonSpeech.4dbase` with the new one and reopen it. An installed model is kept. If the small file that detects speech is missing, the first transcription downloads it, so that one needs a network connection.
+
+- `transcribe()` now reads whole recordings. It used to return only the first sentence of a longer file.
+- FLAC and MP3 files are accepted.
+- `stop()` and `cancel()` end a running session, and callbacks receive their event.
+- On Windows, Japanese characters in file, folder and user names work.
 
 ## Choose the target
 
@@ -40,7 +49,7 @@ The speech model is not inside the component. Download it once per user on each 
 The download comes from the internet and every file is checked against a fixed SHA-256 before use. It is stored here:
 
 - **macOS:** `~/Library/Application Support/ReazonSpeech/Models`
-- **Windows:** `%APPDATA%\ReazonSpeech\Models`
+- **Windows:** `%LOCALAPPDATA%\ReazonSpeech\Models`
 
 `install()` waits until the download ends, so call it from a worker if your app is showing a window.
 

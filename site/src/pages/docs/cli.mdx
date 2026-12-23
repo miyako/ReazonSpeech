@@ -3,7 +3,7 @@ layout: ../../layouts/Doc.astro
 title: Command line
 description: Use the signed reazonspeech-cli program on macOS and Windows without 4D.
 ---
-The same speech engine is available as a single program that needs nothing else installed. Download it for [macOS](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-macos-universal.zip), [Windows x64](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-windows-x64.zip) or [Windows on Arm](https://github.com/miyako/ReazonSpeech/releases/download/0.1.0/reazon-cli-windows-arm64.zip).
+The same speech engine is available as a single program that needs nothing else installed. Download it for [macOS](https://github.com/miyako/ReazonSpeech/releases/download/0.1.1/reazon-cli-macos-universal.zip), [Windows x64](https://github.com/miyako/ReazonSpeech/releases/download/0.1.1/reazon-cli-windows-x64.zip) or [Windows on Arm](https://github.com/miyako/ReazonSpeech/releases/download/0.1.1/reazon-cli-windows-arm64.zip).
 
 The program shares its model folder with the component, so a model installed by one is ready for the other.
 
@@ -20,8 +20,8 @@ If your shell cannot find the command, run it from its own folder as `./reazonsp
 
 | Command | Purpose |
 | --- | --- |
-| `transcribe --input FILE.wav` | Read one short utterance |
-| `serve --source file --input FILE.wav` | Read a recording of any length as a stream of events |
+| `transcribe --input FILE` | Read a WAV, FLAC or MP3 file of up to one hour |
+| `serve --source mic` | Listen to the microphone and report events as they happen |
 | `models list` | Show available and installed models |
 | `models download --id ID` | Download and verify a model |
 | `models remove --id ID` | Delete an installed model |
@@ -35,9 +35,9 @@ If your shell cannot find the command, run it from its own folder as `./reazonsp
 
 `transcribe --format` accepts `text`, `json`, `jsonl`, `srt` and `vtt`. Add `--output FILE` to write to a file and `--overwrite` to replace one.
 
-`transcribe` has the same [length limit](../limits/) as the component's method. For longer recordings, use `serve`.
+## Event stream
 
-## Long recordings
+`serve` prints events while it runs, which suits scripts that follow speech live. It reads the microphone, or a file for testing:
 
 ```sh
 reazonspeech-cli serve --source file --input meeting.wav \
@@ -51,6 +51,8 @@ Each line of output is one JSON object. Lines whose `kind` is `final` hold the t
 ```
 
 Other kinds include `ready`, `status`, `speech`, `stats`, `error` and `stopped`. The example above leaves out some fields.
+
+To control a running session, write a line such as `{"cmd":"stop"}` to its standard input. `pause`, `resume`, `flush`, `get_stats` and `cancel` work the same way.
 
 ## Exit codes
 

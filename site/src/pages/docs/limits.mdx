@@ -1,37 +1,37 @@
 ---
 layout: ../../layouts/Doc.astro
 title: Known limits
-description: What does not work yet in ReazonSpeech for 4D 0.1.0, and what to do instead.
+description: What to expect from ReazonSpeech for 4D 0.1.1, and how to work within its limits.
 ---
-These were found by testing the published 0.1.0 files with 4D 20.7 on an Apple silicon Mac.
+These come from testing version 0.1.1 with 4D 20.7 on an Apple silicon Mac.
 
-## Audio must be WAV
+## A split sentence can repeat a word
 
-FLAC and M4A files were rejected with `AUDIO_FORMAT_UNSUPPORTED`, and the program reads no other format. Mono or stereo WAV works at common sample rates. On a Mac you can convert a file with a built-in command:
+The model reads one stretch of speech at a time, so a recording is cut at its pauses. After four seconds of continuous speech, a pause of 0.2 seconds is enough to cut. A word next to the cut can then appear in both segments.
+
+Our test recording repeats one sentence 80 times. Every repetition came back, but 18 were cut in two and said 警戒 twice. Read a transcript through before you publish it, and join segments if you need whole sentences.
+
+## Fast speech can lose words
+
+Speech with no pauses is harder for the model, and it may leave words out. Try it on typical recordings of your own first.
+
+## Audio formats
+
+WAV, FLAC and MP3 files work, up to one hour each. Others, including M4A, fail with `AUDIO_FORMAT_UNSUPPORTED`. On a Mac you can convert a file with a built-in command:
 
 ```sh
 afconvert -f WAVE -d LEI16@16000 -c 1 memo.m4a memo.wav
 ```
 
-## transcribe() is for one short utterance
+## Microphone text arrives at the end
 
-With recordings made of a repeated sentence, `transcribe()` returned only the start and reported success. Memory use also grew with length, to 1.7 GB for one minute of audio. File sessions read the same recordings completely, so use the [`Speech_Read`](../../tutorial/) method from the tutorial.
+4D receives a program's output only when that program ends. A microphone session therefore gives you its text after `stop()`, not while someone is speaking. We tested `stop()` and `cancel()` with files, not yet with a live microphone.
 
-## stop() and cancel() do not end a running session
-
-They return the current status and the session carries on. Call `terminate()` instead. Unfinished text is lost.
-
-## Live microphone use is not ready
-
-`start()` accepts `source: "mic"`, but because `stop()` does not work there is no dependable way to finish a recording and keep its text. Record to a WAV file first, then read that file.
-
-## Callbacks receive no data
-
-A method named in the `callback` option is called for each event, but the event is not passed to it. Use `status()`.
+On macOS, your app also needs `NSMicrophoneUsageDescription` in its `Info.plist` before it can listen.
 
 ## One session at a time
 
-A second `start()` anywhere in the same database fails with `session_active`. Send all work to one named worker, as the tutorial does, and requests will wait their turn.
+A second `start()` anywhere in the same database fails with `session_active` until the first session ends. This does not apply to `transcribe()`.
 
 ## Platforms not yet tested inside 4D
 

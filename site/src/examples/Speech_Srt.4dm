@@ -1,9 +1,9 @@
-#DECLARE($finals : Collection)->$srt : Text
-var $final : Object
+#DECLARE($segments : Collection)->$srt : Text
+var $segment : Object
 var $n : Integer
-For each ($final; $finals)
+For each ($segment; $segments)
 	$n:=$n+1
 	$srt:=$srt+String($n)+"\n"
-	$srt:=$srt+Speech_Time($final.t0)+" --> "+Speech_Time($final.t1)+"\n"
-	$srt:=$srt+$final.text+"\n\n"
+	$srt:=$srt+Speech_Time($segment.start_ms)+" --> "+Speech_Time($segment.end_ms)+"\n"
+	$srt:=$srt+$segment.text+"\n\n"
 End for each

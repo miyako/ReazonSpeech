@@ -1,6 +1,6 @@
-#DECLARE($status : Object)
-If ($status.ok)
-	Form.text:=$status.finals.extract("text").join("\n")
+#DECLARE($result : Object)
+If ($result.ok)
+	Form.text:=$result.value.segments.extract("text").join("\n")
 Else
-	Form.text:=$status.error.code+": "+$status.error.message
+	Form.text:=$result.error.code+": "+$result.error.message
 End if

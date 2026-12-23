@@ -13,11 +13,10 @@ import folder from '../examples/Speech_Folder.4dm?raw';
 import button from '../examples/Speech_Button.4dm?raw';
 import job from '../examples/Speech_Job.4dm?raw';
 import done from '../examples/Speech_Done.4dm?raw';
-import quit from '../examples/Speech_Quit.4dm?raw';
 
 You will read Japanese recordings into text, turn a folder of them into transcripts and subtitles, and then add a button that does the work without freezing the form.
 
-You need a 4D project with the [component installed](../docs/), and a WAV file of someone speaking Japanese. Create each listing below as a project method with the name shown.
+You need a 4D project with the [component installed](../docs/), and a WAV, FLAC or MP3 file of someone speaking Japanese. Create each listing below as a project method with the name shown.
 
 ## 1. Choose the right program
 
@@ -37,23 +36,23 @@ Check that the result's `ok` is true before you go on.
 
 <Listing name="Speech_Read" code={read} />
 
-`start()` begins reading and returns at once. The loop then waits until the session ends. Try it with your file:
+`transcribe()` waits until the whole file has been read. Try it with your file:
 
 ```4d
-$status:=Speech_Read(File("/PACKAGE/memo.wav"))
+$result:=Speech_Read(File("/PACKAGE/memo.wav"))
 ```
 
-Here `memo.wav` sits next to the `Project` folder. For our sample clip, `$status.finals` holds one utterance:
+Here `memo.wav` sits next to the `Project` folder. The whole text is in `$result.value.text`. For our sample clip, `$result.value.segments` holds one segment:
 
 ```json
 [{
-  "id": "utt-000001",
+  "id": 0,
   "text": "気象庁は雪や路面の凍結による交通への影響に警戒するよう呼びかけています",
-  "t0": 180, "t1": 7492, "durationMs": 7312, "language": "ja"
+  "start_ms": 180, "end_ms": 7492, "speaker_id": null
 }]
 ```
 
-`t0` and `t1` are the start and end in milliseconds. A longer recording gives one entry per utterance.
+`start_ms` and `end_ms` are in milliseconds. A longer recording is split at its pauses and gives one entry per stretch of speech.
 
 ## 4. Turn timings into subtitles
 
@@ -61,26 +60,29 @@ SRT subtitles use times like `00:00:07,492`, so first convert the milliseconds:
 
 <Listing name="Speech_Time" code={time} />
 
-Then number each utterance and put its times above its text:
+Then number each segment and put its times above its text:
 
 <Listing name="Speech_Srt" code={srt} />
 
 ## 5. Process a whole folder
 
-This writes a `.txt` and an `.srt` file beside each WAV file, replacing any with the same name. It returns a short report.
+This writes a `.txt` and an `.srt` file beside each recording, replacing any with the same name. It returns a short report.
 
 <Listing name="Speech_Folder" code={folder} />
 
-One unreadable file does not stop the others. When we ran it on four files, including one that was not really a WAV file, the report was:
+One unreadable file does not stop the others. When we ran it on five files, including one that was not really audio, the report was:
 
 ```json
 [
-  {"file": "bad.wav", "error": "cli_error"},
-  {"file": "long.wav", "utterances": 80},
-  {"file": "memo.wav", "utterances": 1},
-  {"file": "stereo.wav", "utterances": 1}
+  {"file": "interview.flac", "segments": 1},
+  {"file": "bad.wav", "error": "AUDIO_FORMAT_UNSUPPORTED"},
+  {"file": "long.wav", "segments": 98},
+  {"file": "memo.wav", "segments": 1},
+  {"file": "stereo.wav", "segments": 1}
 ]
 ```
+
+`long.wav` is 11 minutes long and took about 8 seconds on an Apple silicon Mac.
 
 ## 6. Add a button that doesn't freeze the form
 
@@ -94,13 +96,7 @@ The button hands the file to a worker named `speech` and returns immediately. Th
 
 <Listing name="Speech_Done" code={done} />
 
-Always use the same worker name. The component runs one session at a time, and a single worker makes extra requests wait in line.
-
-## 7. Clean up when the app closes
-
-Call this from the `On Exit` database method so that no program is left running:
-
-<Listing name="Speech_Quit" code={quit} />
+Always use the same worker name, so that extra requests wait in line. Each transcription loads the model and can need about 600 MB of memory.
 
 ## Where to go next
 
