@@ -1,5 +1,12 @@
 # ReazonSpeech for 4D
 
+## Approved 4D component migration
+
+- The root `Info.plist` is authoritative at `21.0.0`; its `CFBundleShortVersionString` and `CFBundleVersion` must match `template.json` and `package.json`.
+- Release archives use `<name>.4dbase/Contents/`, including `Contents/Info.plist`, `Contents/Resources/`, `Contents/Libraries/`, and `Contents/<name>.4DZ`. Source component folders retain their original project layout.
+- **Build** is the only release dispatch. Its `mode` input defaults to `patch`; the integrated bump job reads the plist, commits and pushes synchronized source, and preflight/build/publication use the resulting SHA and prefix-free tag. `bump-version.yml` is retired. Earlier text describing a separate Bump workflow or an old package layout is superseded by this contract.
+
+
 **[Website, tutorial and docs](https://miyako.github.io/ReazonSpeech/)**
 
 Japanese speech-to-text inside a 4D application, offline, with no server and no
@@ -44,7 +51,7 @@ system permission described below.
 
 ## Install
 
-1. Add the component with 4D's **Dependency manager** (tag `0.1.1`), or unzip
+1. Add the component with 4D's **Dependency manager** (tag `21.0.0`), or unzip
    `ReazonSpeech.zip` into your project's `Components/` folder. The component
    folder must be named `ReazonSpeech.4dbase`.
 2. Install the model once per machine:
@@ -210,7 +217,7 @@ to reproduce anything, and to see what a host will get:
 | `reazonspeech-cli serve --source mic\|file [--input FILE] [--realtime]` | NDJSON event stream on stdout |
 | `reazonspeech-cli models list` / `models download --id ID [--force]` | Registry and verified download |
 | `reazonspeech-cli doctor` | Runtime, cache and microphone diagnostics |
-| `reazonspeech-cli --version` | `{"protocol":1,"version":"0.1.1"}` |
+| `reazonspeech-cli --version` | `{"protocol":1,"version":"21.0.0"}` |
 
 `transcribe --format json` prints one object with `schema_version:1`. `serve`
 writes one JSON object per line with `protocol:1` — `ready`, `partial`, `final`,
@@ -290,7 +297,7 @@ stripped, because the Dependency manager resolves the tag, not the display
 title. The proposed release metadata therefore reads:
 
 ```json
-{"tag": "0.1.0", "component": "ReazonSpeech.4dbase", "cli": "reazonspeech-cli"}
+{"tag": "21.0.0", "component": "ReazonSpeech.4dbase", "cli": "reazonspeech-cli"}
 ```
 
 [Follow 4D version](https://blog.4d.com/follow-4d-version-a-smarter-way-to-manage-your-dependencies/)
