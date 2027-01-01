@@ -44,6 +44,7 @@ class VersionSurfaceTests(unittest.TestCase):
         expected = {
             "template.json",
             "package.json",
+            "Info.plist",
             "cli/main.cpp",
             "tests/test_cli.py",
             "tests/host/Project/Sources/Methods/Smoke.4dm",
@@ -67,7 +68,7 @@ class VersionSurfaceTests(unittest.TestCase):
     def test_unregistered_version_literal_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="version surface ") as name:
             root = Path(name)
-            for relative in ("template.json", "package.json", "README.md", "cli",
+            for relative in ("template.json", "package.json", "Info.plist", "README.md", "cli",
                              "component", "tests", ".github",
                              "workflow-contract.json", "release-policy.json"):
                 source = ROOT / relative
