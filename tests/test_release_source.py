@@ -153,6 +153,21 @@ class ReleaseSourceTests(unittest.TestCase):
                 self.assertEqual(before, self.state())
         self.available.assert_not_called()
 
+    def test_preflight_accepts_explicit_bumped_source_sha(self):
+        dispatch = self.git("rev-parse", "HEAD")
+        result = release_source.bump(self.root, self.repository, "patch", self.env())
+        bumped = result["source_sha"]
+        env = self.env(RELEASE_SOURCE_SHA=bumped, GITHUB_SHA=dispatch)
+        self.assertEqual(release_source.dispatch_source(self.root, env, bumped),
+                         (env["GITHUB_REF"], bumped))
+        self.assertEqual(release_source.preflight(self.root, self.repository, env),
+                         {"source_sha": bumped, "release_tag": result["version"]})
+        with self.assertRaises(ValueError):
+            release_source.preflight(
+                self.root, self.repository,
+                self.env(RELEASE_SOURCE_SHA="not-a-sha", GITHUB_SHA=dispatch))
+        self.available.assert_called_once()
+
     def test_bump_commits_only_bounded_metadata_and_pushes_only_selected_branch(self):
         initial = self.git("rev-parse", "HEAD")
         self.git("checkout", "-q", "-b", "selected")

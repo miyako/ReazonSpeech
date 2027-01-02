@@ -18,7 +18,7 @@ def git(root, *arguments):
                           capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
 
-def dispatch_source(root, env=None):
+def dispatch_source(root, env=None, source=None):
     env = os.environ if env is None else env
     ref, revision = env.get("GITHUB_REF", ""), env.get("GITHUB_SHA", "")
     if env.get("GITHUB_EVENT_NAME") != "workflow_dispatch" or not ref.startswith("refs/heads/"):
@@ -26,11 +26,17 @@ def dispatch_source(root, env=None):
     git(root, "check-ref-format", ref)
     if not re.fullmatch(r"[0-9a-f]{40}", revision, flags=re.ASCII):
         raise ValueError("dispatch requires a full normalized source SHA")
-    if git(root, "rev-parse", "HEAD") != revision:
+    expected = revision if source is None else source
+    if not re.fullmatch(r"[0-9a-f]{40}", expected, flags=re.ASCII):
+        raise ValueError("release source requires a full normalized source SHA")
+    if git(root, "rev-parse", "HEAD") != expected:
         raise ValueError("checkout must match the immutable dispatch SHA")
+    if expected != revision:
+        # Build may append a source-only bump commit to the dispatched SHA.
+        git(root, "merge-base", "--is-ancestor", revision, expected)
     if git(root, "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("release source checkout must be clean, including the index")
-    return ref, revision
+    return ref, expected
 
 
 FETCH_ATTEMPTS = 3
@@ -73,7 +79,8 @@ def bump(root, repository, mode, env=None):
 
 def preflight(root, repository, env=None):
     require_main(env)
-    ref, revision = dispatch_source(root, env)
+    env = os.environ if env is None else env
+    ref, revision = dispatch_source(root, env, env.get("RELEASE_SOURCE_SHA") or None)
     config = configuration(Path(root).resolve(), repository)
     plan(root, config["version"], repository)
     remote = fetch_branch(root, ref)
