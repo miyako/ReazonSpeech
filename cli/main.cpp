@@ -18,7 +18,7 @@ namespace {
 
 // Machine-readable build identity. `--version` prints exactly this object; the
 // release tooling keeps it in sync with the CMake project version.
-constexpr std::string_view version_json = R"({"protocol":1,"version":"21.0.1"})";
+constexpr std::string_view version_json = R"({"protocol":1,"version":"21.0.2"})";
 
 bool valid_utf8(std::string_view value) {
     for (std::size_t i = 0; i < value.size();) {
